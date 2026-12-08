@@ -1,49 +1,129 @@
 \documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor}
 \usepackage{hyperref}
-\title{Pixel: Tokenizer-Free RGB Representation for Autoregressive Language Modeling}
-\author{SummerAIO Research}
-\date{December 2026}
+\definecolor{inkblue}{RGB}{29,74,108}
+\hypersetup{colorlinks=true,urlcolor=inkblue,linkcolor=inkblue,citecolor=inkblue,
+  pdftitle={Pixel: RGB Triplets, Bytes, and Subwords in Causal Language Modeling},
+  pdfauthor={SummerAIO Research}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
 \newtheorem{theorem}{Theorem}
-\newtheorem{proposition}{Proposition}
+\graphicspath{{../experiments/}{experiments/}}
+\newcommand{\snapshot}{https://github.com/Summer110622/Pixel/blob/96b6df6e5bbfa7f8cdb91e972b05c483781e8b92}
 \begin{document}
-\maketitle
+\begin{center}
+{\LARGE\bfseries Pixel: RGB Triplets, Bytes, and Subwords\\[3pt]
+in Causal Language Modeling\par}
+\vspace{7pt}
+SummerAIO Research\quad$\cdot$\quad December 2026
+\end{center}
 \begin{abstract}
-We present Pixel, a research framework that packs UTF-8 bytes into RGB triplets and trains a causal neural network directly over the resulting three-channel sequence, without a learned subword vocabulary. We prove an exact finite-state capacity statement: one 8-bit RGB pixel has $256^3=2^{24}$ possible states, and a length-$N$ sequence has $2^{24N}$ possible states. This is a counting theorem about representational capacity, not a proof of semantic compression, learnability, or superior language-model performance. The paper specifies a Hugging Face-compatible baseline and a Lean formalization.
+Packing three UTF-8 bytes into one RGB triplet reduces the number of positions a Transformer processes. How much predictive accuracy does a simple implementation retain? We compare three causal decoders of approximately 118,000 parameters on held-out combinations of familiar English words. Each model receives the same sentences in the same minibatches for 300 updates. Across three seeds, parallel RGB-channel prediction reaches 0.752 bits per target byte, versus 0.222 for next-byte prediction and 0.210 for byte-pair encoding (BPE). When asked to reproduce a repeated object name in a six-byte suffix, RGB succeeds on 21.4\% of prompts on average. Both sequential baselines reach 100\%. The comparison exposes a gap between reversible input packing and a model's ability to predict the packed contents on this task.
 \end{abstract}
-\section{Introduction}
-Subword tokenizers map text to a learned finite vocabulary. Pixel explores a different interface in which raw UTF-8 bytes are packed into RGB triplets and processed by a causal sequence model. The research question is whether learned color-space representations can offer useful alternatives to conventional tokenization.
-\section{RGB representation}
-Let $B=\{0,\ldots,255\}$. Define the pixel space $\mathcal P=B^3$. For a byte stream $b_0,\ldots,b_{L-1}$, pad with known zero bytes to a multiple of three and define
-\[
-E(b)_i=(b_{3i},b_{3i+1},b_{3i+2}).
-\]
-Concatenating the three channels and removing the known padding recovers the original byte stream exactly.
-\section{Capacity theorem}
-\begin{theorem}[RGB state capacity]
-The set of 8-bit RGB pixels has exactly $256^3=16,777,216=2^{24}$ elements. The set of sequences of exactly $N$ pixels has exactly $(256^3)^N=2^{24N}$ elements.
+
+\section{Representation and prediction}
+Let the byte alphabet be $B=\{0,\ldots,255\}$. Pixel groups bytes into ordered triplets
+$x_t=(b_{3t},b_{3t+1},b_{3t+2})\in B^3$. Concatenation exactly recovers the input when its byte length is known. For a partial triplet, the original length or padding count must be retained to distinguish trailing zeros from padding. All experimental sentences contain exactly 48 bytes.
+
+\begin{theorem}[Capacity of the RGB representation]
+One RGB triplet has $256^3=2^{24}$ possible states. A sequence of $N$ triplets has $2^{24N}$ possible states.
 \end{theorem}
 \begin{proof}
-Each channel independently has 256 values. Thus the Cartesian product of three channel sets has $256\cdot256\cdot256=256^3$ elements. A length-$N$ sequence is an element of $\mathcal P^N$, so repeated application of the product rule gives $|\mathcal P^N|=|\mathcal P|^N=(256^3)^N=2^{24N}$.
+There are 256 choices for each ordered channel and therefore $256^3$ triplets. Choosing a triplet at each of $N$ positions gives $(256^3)^N=2^{24N}$. Thus an injective encoding of $M$ messages requires $\log_2 M\leq24N$. The repository formalizes the finite cardinalities in Lean~4.
 \end{proof}
-\begin{proposition}[Finite-length information bound]
-A fixed-length sequence of $N$ RGB pixels distinguishes at most $2^{24N}$ states, equivalent to at most $24N$ bits of discrete information.
-\end{proposition}
-\begin{proof}
-The state space has cardinality $2^{24N}$. An injective code for a message set of size $M$ therefore requires $M\leq 2^{24N}$. Taking base-2 logarithms gives $\log_2 M\leq24N$.
-\end{proof}
-\section{Scope and non-claims}
-The theorem establishes the number of representable RGB states. It does not establish that a trained network uses all states, that additional pixels improve semantic quality linearly, or that RGB packing is more efficient than byte-level modeling. RGB byte packing is simply a reversible grouping of three bytes. Any claimed advantage must be established by controlled experiments or a separate approximation/learning theorem.
-\section{Causal modeling}
-A reference causal model projects normalized RGB values into a hidden space, applies causal self-attention, and predicts each of three channels using a 256-way categorical head. For target pixel $x_t$ and channel $c$, the factorized objective is
+
+The count holds for any source distribution. Predicting likely states requires a learned conditional distribution. Pixel linearly projects the three normalized channel values into a hidden vector. Given a shared causal Transformer state, it predicts the three target bytes with separate 256-way categorical heads:
 \[
-\mathcal L(\theta)=-\sum_t\sum_{c\in\{R,G,B\}}
-\log p_\theta(x_{t,c}\mid x_{<t}).
+ q_{\rm RGB}(x_t\mid x_{<t})=\prod_{c=1}^{3}q_c(x_{t,c}\mid x_{<t}).
 \]
-This channel-factorized objective is a baseline; modeling within-pixel channel dependence is a future extension.
-\section{Evaluation protocol}
-Compare against byte-level autoregressive baselines with matched data, parameter count, optimizer, byte budget, and compute. Report held-out bits per byte, validation loss, UTF-8 validity, bytes per second, peak accelerator memory, training FLOPs, and parameter count. Evaluate RGB byte packing and learned color encoders separately. Claims about expressivity must distinguish finite-state cardinality, neural approximation capacity, and empirical task performance.
-\section{Conclusion}
-Pixel supplies a tokenizer-free interface over RGB-packed UTF-8 bytes. Its exact state capacity is $24N$ bits for $N$ pixels. Whether learned pixel representations improve language modeling remains an empirical question.
+Each head sees previous triplets. A sequential byte decoder can also condition on earlier bytes of the current triplet. This difference in available context motivates the comparison.
+
+\newpage
+\section{Experimental design}
+\textbf{Task.} We take the Cartesian product of eight colors, eight animals, and eight objects, giving 512 distinct sentences of the same form. The following example illustrates what each model sees during the generation test:
+\begin{center}
+\small\ttfamily the blue wolf saw a coin. the wolf hid the\textcolor{inkblue}{\textvisiblespace coin.}
+\end{center}
+The blue suffix comprises a space, a four-letter object, and a period. A model can recover the object from the first clause. The split holds out entire combinations, while both partitions share a vocabulary and grammar. A fixed shuffle (seed 7) partitions the corpus into 448 training and 64 evaluation sentences.
+
+\textbf{Models.} All three decoders use two causal self-attention layers, four attention heads, hidden width 64, learned positional embeddings, and zero dropout. We adjust feed-forward widths to keep the largest and smallest parameter counts within 0.12\%. The byte and BPE decoders use learned token embeddings and untied softmax heads. BPE is fit only on the training sentences, starting from a byte alphabet and splitting at word boundaries before learning merges. Its final vocabulary has 323 entries.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Prediction unit & Positions per sentence & FFN width & Parameters\\
+\midrule
+RGB triplet & 16 & 128 & 118,272\\
+UTF-8 byte & 48 & 186 & 118,132\\
+BPE token & 23 & 153 & 118,261\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Training.} For each seed (7, 17, 27), we draw one schedule of 300 minibatches of 32 sentences with replacement and reuse it across models. We train from scratch on CPU using AdamW with learning rate 0.002. Each run receives 9,600 sentence presentations and 432,000 target bytes. The data and update budgets coincide. Different sequence lengths and output heads entail different computational costs.
+
+\textbf{Teacher-forced prediction.} We score bytes 4--48 conditional on the first three bytes and the reference history. Both the loss boundary at byte offset 3 and the generation boundary at offset 42 align with units in all three encodings. If $U_i$ denotes the scored units of sentence $i$, the aggregate loss is
+\[
+ \mathrm{BPB}=-\frac{1}{64\cdot45}\sum_{i=1}^{64}\sum_{u\in U_i}
+  \log_2 q_\theta(u\mid\text{reference history}).
+\]
+For RGB, a unit's log probability sums its three channel log probabilities. For BPE, the likelihood scores the tokenizer's canonical segmentation.
+
+\textbf{Free generation.} Starting from the same 42 source bytes, we decode greedily and compare the first six generated bytes with the gold suffix. A sentence scores one only when every byte matches. This metric tests whether the model can complete the repeated object without further reference bytes.
+
+\newpage
+\section{Results}
+The final checkpoint gives the lowest mean prediction loss to BPE, followed by the byte model. Their mean difference is 0.012 bits per byte. Both generate all 64 suffixes correctly in every run. The RGB model averages 0.752 bits per byte and reproduces between 7 and 19 suffixes, depending on initialization and minibatch order.
+
+\begin{table}[h]
+\centering
+\caption{Step 300 on the same 64 held-out combinations. The final column averages the three per-seed accuracies.}
+\smallskip
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Bits per target byte by seed} & Mean & Exact suffix\\
+\cmidrule(lr){2-4}
+Model & 7 & 17 & 27 & BPB & accuracy\\
+\midrule
+RGB & 0.706 & 0.652 & 0.898 & 0.752 & 21.4\%\\
+Byte & 0.225 & 0.224 & 0.216 & 0.222 & 100.0\%\\
+BPE & 0.212 & 0.210 & 0.208 & 0.210 & 100.0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{training_comparison.png}
+\caption{Evaluation every 25 optimizer steps. Lines show the three-seed mean. Shaded bands span the observed minimum and maximum. Left: teacher-forced log loss per original target byte. Right: exact free generation of the final six bytes. Both sequential models reach ceiling accuracy although their learning curves differ.}
+\end{figure}
+
+The two metrics capture different behaviors. Prediction loss credits probabilities throughout the sentence, including its fixed words and punctuation. Exact suffix accuracy concentrates on one decision with eight possible objects and requires six correct output bytes in sequence. A low average loss can coexist with errors on that decision. For RGB, the final exact counts are 15/64, 19/64, and 7/64 for seeds 7, 17, and 27 respectively. The three measurements reuse the same 64 examples.
+
+\newpage
+\section{Interpretation and limitations}
+The RGB model uses only 16 Transformer positions per sentence and receives the same underlying bytes as its competitors. Its independent heads assign probability to each channel without observing the others in that triplet. In contrast, the next-byte model observes every preceding byte, and the BPE model can emit a familiar object name in one step. These properties provide possible explanations for the observed ordering. The experiment also varies input embeddings, target units, sequence lengths, and feed-forward widths, so it cannot identify a single causal mechanism.
+
+One ablation would preserve the RGB input projection and the 16-position backbone, while decoding the second and third channels conditioned on earlier channels in the target triplet. A paired comparison against the current independent heads would directly test the value of within-triplet conditioning. Profiling both models at the same measured compute budget would address the speed--accuracy trade-off.
+
+The evidence is limited to one synthetic, ASCII-only template, one train/evaluation split, three seeds, and 300 updates. The suffix score measures recall of a repeated word. Evaluation on natural multilingual text would probe UTF-8 boundaries, broader syntax, and unseen vocabulary. Throughput, accelerator memory, and wall-clock speedups were outside the measurements in this study.
+
+\paragraph{Relation to earlier work.}
+Subword BPE provides a conventional learned segmentation baseline~\cite{sennrich}. ByT5 studies text modeling directly on bytes~\cite{xue}. MEGABYTE groups bytes into patches and couples a global model to a local within-patch decoder~\cite{yu}. Here the experimental question concerns a fixed three-byte grouping with parallel output heads on a small controlled task.
+
+\paragraph{Reproducibility.}
+The \href{\snapshot/experiments/compare_training.py}{training script},
+\href{\snapshot/experiments/training_comparison.json}{per-seed measurements},
+and \href{\snapshot/formal/Pixel.lean}{Lean proof} are linked at the experiment revision. The recorded environment used Python 3.12.16, PyTorch 2.15.0+cpu, and Transformers 5.27.0. From the repository root, run:
+\begin{verbatim}
+pip install -e . matplotlib
+python -m experiments.compare_training
+\end{verbatim}
+\small
+\begin{thebibliography}{3}
+\bibitem{sennrich} R. Sennrich, B. Haddow, and A. Birch. \href{https://aclanthology.org/P16-1162/}{Neural Machine Translation of Rare Words with Subword Units}. ACL, 2016.
+\bibitem{xue} L. Xue et al. \href{https://aclanthology.org/2022.tacl-1.17/}{ByT5: Towards a Token-Free Future with Pre-trained Byte-to-Byte Models}. TACL, 2022.
+\bibitem{yu} L. Yu et al. \href{https://arxiv.org/abs/2305.07185}{MEGABYTE: Predicting Million-byte Sequences with Multiscale Transformers}. arXiv:2305.07185, 2023.
+\end{thebibliography}
 \end{document}
