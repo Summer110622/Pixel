@@ -1,4 +1,4 @@
-# Pixel
+# Pixel 参考程度文献
 
 **Tokenizer-free RGB pixel-color language-model research framework.**
 
