@@ -40,7 +40,7 @@ def main():
         [p for p in model.parameters() if p.requires_grad], lr=args.lr,
         betas=(0.9, 0.95), weight_decay=0.05,
     )
-    scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
+    scaler = torch.cuda.amp.GradScaler(enabled=device.type == "cuda")
     history = []
     for epoch in range(args.epochs):
         model.train()
