@@ -84,3 +84,7 @@ An 8-bit RGB pixel has (256^3=2^{24}) possible states. A sequence of (N) pixels 
 
 ## Research caveat
 RGB byte packing is exactly a reversible grouping of three UTF-8 bytes. It removes subword tokenization but does not reduce the underlying byte information. Learned color encoders and claims of improved expressivity require separate experiments and formal arguments.
+
+## License
+
+Pixel is distributed under the [MIT License](LICENSE).
