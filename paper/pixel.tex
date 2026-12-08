@@ -1,49 +1,49 @@
-\\documentclass[11pt]{article}
-\\usepackage[margin=1in]{geometry}
-\\usepackage{amsmath,amssymb,amsthm}
-\\usepackage{hyperref}
-\\title{Pixel: Tokenizer-Free RGB Representation for Autoregressive Language Modeling}
-\\author{SummerAIO Research}
-\\date{December 2026}
-\\newtheorem{theorem}{Theorem}
-\\newtheorem{proposition}{Proposition}
-\\begin{document}
-\\maketitle
-\\begin{abstract}
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+\title{Pixel: Tokenizer-Free RGB Representation for Autoregressive Language Modeling}
+\author{SummerAIO Research}
+\date{December 2026}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\begin{document}
+\maketitle
+\begin{abstract}
 We present Pixel, a research framework that packs UTF-8 bytes into RGB triplets and trains a causal neural network directly over the resulting three-channel sequence, without a learned subword vocabulary. We prove an exact finite-state capacity statement: one 8-bit RGB pixel has $256^3=2^{24}$ possible states, and a length-$N$ sequence has $2^{24N}$ possible states. This is a counting theorem about representational capacity, not a proof of semantic compression, learnability, or superior language-model performance. The paper specifies a Hugging Face-compatible baseline and a Lean formalization.
-\\end{abstract}
-\\section{Introduction}
+\end{abstract}
+\section{Introduction}
 Subword tokenizers map text to a learned finite vocabulary. Pixel explores a different interface in which raw UTF-8 bytes are packed into RGB triplets and processed by a causal sequence model. The research question is whether learned color-space representations can offer useful alternatives to conventional tokenization.
-\\section{RGB representation}
-Let $B=\\{0,\\ldots,255\\}$. Define the pixel space $\\mathcal P=B^3$. For a byte stream $b_0,\\ldots,b_{L-1}$, pad with known zero bytes to a multiple of three and define
-\\[
+\section{RGB representation}
+Let $B=\{0,\ldots,255\}$. Define the pixel space $\mathcal P=B^3$. For a byte stream $b_0,\ldots,b_{L-1}$, pad with known zero bytes to a multiple of three and define
+\[
 E(b)_i=(b_{3i},b_{3i+1},b_{3i+2}).
-\\]
+\]
 Concatenating the three channels and removing the known padding recovers the original byte stream exactly.
-\\section{Capacity theorem}
-\\begin{theorem}[RGB state capacity]
+\section{Capacity theorem}
+\begin{theorem}[RGB state capacity]
 The set of 8-bit RGB pixels has exactly $256^3=16,777,216=2^{24}$ elements. The set of sequences of exactly $N$ pixels has exactly $(256^3)^N=2^{24N}$ elements.
-\\end{theorem}
-\\begin{proof}
-Each channel independently has 256 values. Thus the Cartesian product of three channel sets has $256\\cdot256\\cdot256=256^3$ elements. A length-$N$ sequence is an element of $\\mathcal P^N$, so repeated application of the product rule gives $|\\mathcal P^N|=|\\mathcal P|^N=(256^3)^N=2^{24N}$.
-\\end{proof}
-\\begin{proposition}[Finite-length information bound]
+\end{theorem}
+\begin{proof}
+Each channel independently has 256 values. Thus the Cartesian product of three channel sets has $256\cdot256\cdot256=256^3$ elements. A length-$N$ sequence is an element of $\mathcal P^N$, so repeated application of the product rule gives $|\mathcal P^N|=|\mathcal P|^N=(256^3)^N=2^{24N}$.
+\end{proof}
+\begin{proposition}[Finite-length information bound]
 A fixed-length sequence of $N$ RGB pixels distinguishes at most $2^{24N}$ states, equivalent to at most $24N$ bits of discrete information.
-\\end{proposition}
-\\begin{proof}
-The state space has cardinality $2^{24N}$. An injective code for a message set of size $M$ therefore requires $M\\leq 2^{24N}$. Taking base-2 logarithms gives $\\log_2 M\\leq24N$.
-\\end{proof}
-\\section{Scope and non-claims}
+\end{proposition}
+\begin{proof}
+The state space has cardinality $2^{24N}$. An injective code for a message set of size $M$ therefore requires $M\leq 2^{24N}$. Taking base-2 logarithms gives $\log_2 M\leq24N$.
+\end{proof}
+\section{Scope and non-claims}
 The theorem establishes the number of representable RGB states. It does not establish that a trained network uses all states, that additional pixels improve semantic quality linearly, or that RGB packing is more efficient than byte-level modeling. RGB byte packing is simply a reversible grouping of three bytes. Any claimed advantage must be established by controlled experiments or a separate approximation/learning theorem.
-\\section{Causal modeling}
+\section{Causal modeling}
 A reference causal model projects normalized RGB values into a hidden space, applies causal self-attention, and predicts each of three channels using a 256-way categorical head. For target pixel $x_t$ and channel $c$, the factorized objective is
-\\[
-\\mathcal L(\\theta)=-\\sum_t\\sum_{c\\in\\{R,G,B\\}}
-\\log p_\\theta(x_{t,c}\\mid x_{<t}).
-\\]
+\[
+\mathcal L(\theta)=-\sum_t\sum_{c\in\{R,G,B\}}
+\log p_\theta(x_{t,c}\mid x_{<t}).
+\]
 This channel-factorized objective is a baseline; modeling within-pixel channel dependence is a future extension.
-\\section{Evaluation protocol}
+\section{Evaluation protocol}
 Compare against byte-level autoregressive baselines with matched data, parameter count, optimizer, byte budget, and compute. Report held-out bits per byte, validation loss, UTF-8 validity, bytes per second, peak accelerator memory, training FLOPs, and parameter count. Evaluate RGB byte packing and learned color encoders separately. Claims about expressivity must distinguish finite-state cardinality, neural approximation capacity, and empirical task performance.
-\\section{Conclusion}
+\section{Conclusion}
 Pixel supplies a tokenizer-free interface over RGB-packed UTF-8 bytes. Its exact state capacity is $24N$ bits for $N$ pixels. Whether learned pixel representations improve language modeling remains an empirical question.
-\\end{document}
+\end{document}
