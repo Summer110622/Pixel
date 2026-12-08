@@ -25,7 +25,7 @@ theorem pixel_sequence_card (n : ℕ) :
 theorem pixel_sequence_card_eq (n : ℕ) :
     Fintype.card (PixelSeq n) = 2 ^ (24 * n) := by
   rw [pixel_sequence_card]
-  norm_num [show 256 ^ 3 = 2 ^ 24 by norm_num]
-  ring
+  rw [show 256 ^ 3 = 2 ^ 24 by norm_num]
+  rw [← pow_mul]
 
 end Pixel
