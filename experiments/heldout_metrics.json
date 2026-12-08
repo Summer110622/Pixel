@@ -1,0 +1,95 @@
+{
+  "seed": 7,
+  "steps": 300,
+  "batch_size": 32,
+  "learning_rate": 0.002,
+  "parameters": 118272,
+  "train_rows": 448,
+  "heldout_rows": 64,
+  "device": "cpu",
+  "python": "3.12.16",
+  "torch": "2.15.0+cpu",
+  "transformers": "5.27.0",
+  "baseline_bpb": 1.1537309885025024,
+  "baseline_suffix_correct": 0,
+  "history": [
+    {
+      "step": 0,
+      "train_bpb": 8.04016018216466,
+      "heldout_bpb": 8.03649061291215,
+      "suffix_correct": 0
+    },
+    {
+      "step": 25,
+      "train_bpb": 3.3547735105246965,
+      "heldout_bpb": 3.3556487793728373,
+      "suffix_correct": 0
+    },
+    {
+      "step": 50,
+      "train_bpb": 1.8101171300726095,
+      "heldout_bpb": 1.8248943216758444,
+      "suffix_correct": 4
+    },
+    {
+      "step": 75,
+      "train_bpb": 1.3598658191875104,
+      "heldout_bpb": 1.3737432835527563,
+      "suffix_correct": 0
+    },
+    {
+      "step": 100,
+      "train_bpb": 1.21288017712372,
+      "heldout_bpb": 1.2188785818782757,
+      "suffix_correct": 0
+    },
+    {
+      "step": 125,
+      "train_bpb": 1.0744952645848282,
+      "heldout_bpb": 1.089383470989195,
+      "suffix_correct": 0
+    },
+    {
+      "step": 150,
+      "train_bpb": 0.9529306054078585,
+      "heldout_bpb": 0.962445484144468,
+      "suffix_correct": 6
+    },
+    {
+      "step": 175,
+      "train_bpb": 0.9214870603462738,
+      "heldout_bpb": 0.9446975195103668,
+      "suffix_correct": 6
+    },
+    {
+      "step": 200,
+      "train_bpb": 0.8764336927776111,
+      "heldout_bpb": 0.9121739663970266,
+      "suffix_correct": 7
+    },
+    {
+      "step": 225,
+      "train_bpb": 0.7150925974239268,
+      "heldout_bpb": 0.7382692374281752,
+      "suffix_correct": 17
+    },
+    {
+      "step": 250,
+      "train_bpb": 0.7025251034124715,
+      "heldout_bpb": 0.7239994714229548,
+      "suffix_correct": 16
+    },
+    {
+      "step": 275,
+      "train_bpb": 0.6263946366733125,
+      "heldout_bpb": 0.6351398838339547,
+      "suffix_correct": 39
+    },
+    {
+      "step": 300,
+      "train_bpb": 0.7471502618205549,
+      "heldout_bpb": 0.7717119948147145,
+      "suffix_correct": 10
+    }
+  ]
+}
