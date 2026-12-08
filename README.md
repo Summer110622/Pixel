@@ -25,6 +25,8 @@ python examples/generate.py --model ./pixel-checkpoint --prompt "Hello"
 
 ## Comparing RGB, byte, and BPE training
 
+[Read the paper (PDF)](paper/pixel.pdf) · [LaTeX source](paper/pixel.tex)
+
 How does predicting an RGB triplet compare with conventional next-token training? We trained three causal Transformers from scratch on the same 448 sentences and evaluated them on the same 64 held-out combinations. The lines show three-seed means (7, 17, 27). Shading spans the smallest and largest result at each step.
 
 ![Held-out bits per byte and exact six-byte completion for RGB, next-byte, and BPE Transformers](experiments/training_comparison.png)
