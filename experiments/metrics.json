@@ -1,0 +1,20 @@
+{
+  "experiment": "tiny_rgb_byte_pixel_transformer_smoke_test",
+  "seed": 7,
+  "device": "cpu",
+  "parameters": 303360,
+  "layers": 2,
+  "hidden_size": 96,
+  "attention_heads": 4,
+  "sequence_length_pixels": 48,
+  "batch_size": 8,
+  "optimizer": "AdamW",
+  "learning_rate": 0.002,
+  "steps": 101,
+  "initial_cross_entropy_nats": 5.589291572570801,
+  "final_cross_entropy_nats": 1.9219942092895508,
+  "relative_loss_reduction": 0.656,
+  "wall_time_seconds": 1.45,
+  "dataset": "repeated short synthetic text corpus; training windows sampled from same corpus",
+  "caveat": "Smoke test only; no held-out evaluation, no baseline comparison, no evidence of semantic superiority."
+}
