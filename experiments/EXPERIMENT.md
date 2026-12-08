@@ -1,0 +1,14 @@
+# Transformer experiment
+
+A CPU smoke experiment was run with a 303,360-parameter, 2-layer causal Transformer (hidden size 96, 4 heads), 48-pixel context, batch size 8, AdamW at 0.002, for 101 optimization steps.
+
+- Training cross-entropy: 5.5893 → 1.9220 nats
+- Relative reduction: 65.6%
+- Runtime: 1.45 s on CPU
+- Data: repeated short synthetic English corpus; training windows sampled from the same corpus
+
+![Training curve and RGB byte packing](pixel_transformer_experiment.png)
+
+## Interpretation and limitations
+
+This confirms that a small Transformer can optimize the next-RGB-pixel objective. It is only a smoke test: no held-out split, no byte-level baseline, no benchmark of language understanding, and no evidence that pixel count increases semantic expressivity. RGB here is a reversible grouping of UTF-8 bytes, not a learned semantic color code.
