@@ -3,52 +3,184 @@ import torch.nn as nn
 import torch.nn.functional as F
 from transformers import PreTrainedModel
 from transformers.modeling_outputs import CausalLMOutput
+
 from .configuration_pixel import PixelConfig
+
+
 class PixelPreTrainedModel(PreTrainedModel):
-    config_class=PixelConfig; base_model_prefix="pixel"; main_input_name="pixel_values"
-    def _init_weights(self,m):
-        if isinstance(m,nn.Linear):
-            nn.init.normal_(m.weight,mean=0,std=self.config.initializer_range)
-            if m.bias is not None: nn.init.zeros_(m.bias)
-        elif isinstance(m,nn.Embedding): nn.init.normal_(m.weight,mean=0,std=self.config.initializer_range)
-        elif isinstance(m,nn.LayerNorm): nn.init.ones_(m.weight); nn.init.zeros_(m.bias)
+    config_class = PixelConfig
+    base_model_prefix = "pixel"
+    main_input_name = "pixel_values"
+    supports_gradient_checkpointing = False
+
+    def _init_weights(self, module):
+        if isinstance(module, nn.Linear):
+            nn.init.normal_(module.weight, mean=0.0, std=self.config.initializer_range)
+            if module.bias is not None:
+                nn.init.zeros_(module.bias)
+        elif isinstance(module, nn.Embedding):
+            nn.init.normal_(module.weight, mean=0.0, std=self.config.initializer_range)
+        elif isinstance(module, nn.LayerNorm):
+            nn.init.ones_(module.weight)
+            nn.init.zeros_(module.bias)
+
+
 class PixelBlock(nn.Module):
-    def __init__(self,c):
-        super().__init__(); h=c.hidden_size
-        self.n1=nn.LayerNorm(h,eps=c.layer_norm_eps); self.attn=nn.MultiheadAttention(h,c.num_attention_heads,dropout=c.attention_dropout,batch_first=True)
-        self.n2=nn.LayerNorm(h,eps=c.layer_norm_eps); self.mlp=nn.Sequential(nn.Linear(h,c.intermediate_size),nn.GELU(),nn.Linear(c.intermediate_size,h),nn.Dropout(c.hidden_dropout)); self.drop=nn.Dropout(c.hidden_dropout)
-    def forward(self,x,mask):
-        q=self.n1(x); a,_=self.attn(q,q,q,attn_mask=mask,need_weights=False); x=x+self.drop(a); return x+self.mlp(self.n2(x))
+    """Pre-norm causal Transformer block using PyTorch's fused SDPA kernels."""
+
+    def __init__(self, config):
+        super().__init__()
+        h = config.hidden_size
+        self.num_heads = config.num_attention_heads
+        self.head_dim = h // self.num_heads
+        self.norm1 = nn.LayerNorm(h, eps=config.layer_norm_eps)
+        self.qkv = nn.Linear(h, 3 * h, bias=False)
+        self.out_proj = nn.Linear(h, h, bias=False)
+        self.attn_dropout = config.attention_dropout
+        self.resid_dropout = nn.Dropout(config.hidden_dropout)
+        self.norm2 = nn.LayerNorm(h, eps=config.layer_norm_eps)
+        self.mlp = nn.Sequential(
+            nn.Linear(h, config.intermediate_size),
+            nn.GELU(),
+            nn.Linear(config.intermediate_size, h),
+            nn.Dropout(config.hidden_dropout),
+        )
+
+    def forward(self, hidden_states):
+        batch, length, width = hidden_states.shape
+        qkv = self.qkv(self.norm1(hidden_states))
+        q, k, v = qkv.chunk(3, dim=-1)
+        shape = (batch, length, self.num_heads, self.head_dim)
+        q = q.view(shape).transpose(1, 2)
+        k = k.view(shape).transpose(1, 2)
+        v = v.view(shape).transpose(1, 2)
+        attended = F.scaled_dot_product_attention(
+            q, k, v,
+            dropout_p=self.attn_dropout if self.training else 0.0,
+            is_causal=True,
+        )
+        attended = attended.transpose(1, 2).contiguous().view(batch, length, width)
+        hidden_states = hidden_states + self.resid_dropout(self.out_proj(attended))
+        return hidden_states + self.mlp(self.norm2(hidden_states))
+
+
 class PixelForCausalLM(PixelPreTrainedModel):
-    def __init__(self,config):
-        super().__init__(config); h=config.hidden_size
-        self.input_projection=nn.Linear(3,h); self.position=nn.Embedding(config.max_position_embeddings,h)
-        self.blocks=nn.ModuleList([PixelBlock(config) for _ in range(config.num_hidden_layers)]); self.norm=nn.LayerNorm(h,eps=config.layer_norm_eps)
-        self.channel_heads=nn.ModuleList([nn.Linear(h,256) for _ in range(3)]); self.post_init()
-    def forward(self,pixel_values=None,labels=None,**kwargs):
-        if pixel_values is None or pixel_values.ndim!=3 or pixel_values.shape[-1]!=3: raise ValueError("pixel_values must be [B,T,3]")
-        b,t,_=pixel_values.shape
-        if t>self.config.max_position_embeddings: raise ValueError("Sequence exceeds context length")
-        x=self.input_projection(pixel_values.float()/127.5-1)+self.position(torch.arange(t,device=pixel_values.device))[None]
-        mask=torch.triu(torch.ones(t,t,device=x.device,dtype=torch.bool),diagonal=1)
-        for block in self.blocks: x=block(x,mask)
-        x=self.norm(x); logits=torch.stack([head(x) for head in self.channel_heads],dim=2); loss=None
+    """
+    Causal RGB-byte model.
+
+    The output factorization is p(R,G,B|context) = p(R|context)
+    p(G|context,R) p(B|context,R,G). Training uses teacher forcing;
+    generation samples channels in that same order.
+    """
+
+    def __init__(self, config):
+        super().__init__(config)
+        h = config.hidden_size
+        self.input_projection = nn.Linear(3, h)
+        self.position = nn.Embedding(config.max_position_embeddings, h)
+        self.blocks = nn.ModuleList(PixelBlock(config) for _ in range(config.num_hidden_layers))
+        self.norm = nn.LayerNorm(h, eps=config.layer_norm_eps)
+        self.channel_heads = nn.ModuleList(nn.Linear(h, 256) for _ in range(3))
+        self.condition_r = nn.Embedding(256, h)
+        self.condition_g = nn.Embedding(256, h)
+        self.post_init()
+
+    def _hidden(self, pixel_values):
+        if pixel_values is None or pixel_values.ndim != 3 or pixel_values.shape[-1] != 3:
+            raise ValueError("pixel_values must have shape [batch, sequence, 3]")
+        if pixel_values.shape[1] == 0:
+            raise ValueError("pixel_values sequence must not be empty")
+        if not torch.is_floating_point(pixel_values) and pixel_values.dtype != torch.uint8:
+            raise TypeError("pixel_values must contain numeric byte values")
+        if torch.any((pixel_values < 0) | (pixel_values > 255)):
+            raise ValueError("pixel_values must be in the inclusive range [0, 255]")
+        batch, length, _ = pixel_values.shape
+        if length > self.config.max_position_embeddings:
+            raise ValueError(
+                f"Sequence length {length} exceeds max_position_embeddings="
+                f"{self.config.max_position_embeddings}"
+            )
+        positions = torch.arange(length, device=pixel_values.device)
+        x = self.input_projection(pixel_values.to(self.input_projection.weight.dtype) / 127.5 - 1.0)
+        x = x + self.position(positions).unsqueeze(0)
+        for block in self.blocks:
+            x = block(x)
+        return self.norm(x)
+
+    def _channel_logits(self, hidden, rgb_targets=None):
+        red = self.channel_heads[0](hidden)
+        if rgb_targets is None:
+            return torch.stack((red, self.channel_heads[1](hidden),
+                                self.channel_heads[2](hidden)), dim=2)
+        green_hidden = hidden + self.condition_r(rgb_targets[..., 0].long())
+        green = self.channel_heads[1](green_hidden)
+        blue_hidden = green_hidden + self.condition_g(rgb_targets[..., 1].long())
+        blue = self.channel_heads[2](blue_hidden)
+        return torch.stack((red, green, blue), dim=2)
+
+    def forward(self, pixel_values=None, labels=None, **kwargs):
+        hidden = self._hidden(pixel_values)
+        logits = self._channel_logits(hidden, labels)
+        loss = None
         if labels is not None:
-            if labels.shape!=pixel_values.shape: raise ValueError("labels must match pixel_values")
-            loss=F.cross_entropy(logits[:,:-1].reshape(-1,256),labels[:,1:].long().reshape(-1))
-        return CausalLMOutput(loss=loss,logits=logits)
+            if labels.shape != pixel_values.shape:
+                raise ValueError("labels must have the same [batch, sequence, 3] shape as pixel_values")
+            if torch.any((labels < 0) | (labels > 255)):
+                raise ValueError("labels must be byte values in [0, 255]")
+            # Position t predicts the next RGB triplet (t+1), in bits-per-byte units.
+            loss = F.cross_entropy(
+                logits[:, :-1].reshape(-1, 256),
+                labels[:, 1:].long().reshape(-1),
+            )
+        return CausalLMOutput(loss=loss, logits=logits)
+
+    @staticmethod
+    def _sample(logits, temperature=1.0, top_k=0, do_sample=True):
+        if temperature <= 0:
+            raise ValueError("temperature must be > 0")
+        scores = logits.float() / temperature
+        if top_k:
+            if top_k < 1:
+                raise ValueError("top_k must be >= 1 or 0 to disable")
+            k = min(int(top_k), scores.shape[-1])
+            cutoff = scores.topk(k, dim=-1).values[..., -1, None]
+            scores = scores.masked_fill(scores < cutoff, float("-inf"))
+        if not do_sample:
+            return scores.argmax(dim=-1)
+        return torch.multinomial(torch.softmax(scores, dim=-1), num_samples=1).squeeze(-1)
+
     @torch.no_grad()
-    def generate_pixels(self,pixel_values,max_new_pixels=64,temperature=0.8,top_k=40):
-        self.eval(); out=pixel_values.unsqueeze(0) if pixel_values.ndim==2 else pixel_values
+    def generate_pixels(self, pixel_values, max_new_pixels=64, temperature=0.8,
+                        top_k=40, do_sample=True):
+        if max_new_pixels < 0:
+            raise ValueError("max_new_pixels must be >= 0")
+        was_training = self.training
+        self.eval()
+        output = pixel_values.unsqueeze(0) if pixel_values.ndim == 2 else pixel_values
+        if output.ndim != 3 or output.shape[-1] != 3:
+            raise ValueError("prompt must have shape [sequence, 3] or [batch, sequence, 3]")
+        output = output.to(device=next(self.parameters()).device, dtype=torch.float32)
         for _ in range(max_new_pixels):
-            scores=self(pixel_values=out[:,-self.config.max_position_embeddings:]).logits[:,-1]/max(temperature,1e-5)
-            if top_k:
-                threshold=scores.topk(min(top_k,256),dim=-1).values[...,-1,None]; scores=scores.masked_fill(scores<threshold,float("-inf"))
-            nxt=torch.stack([torch.multinomial(torch.softmax(scores[:,c],-1),1).squeeze(-1) for c in range(3)],dim=-1).unsqueeze(1)
-            out=torch.cat((out,nxt.to(out.dtype)),dim=1)
-        return out
+            context = output[:, -self.config.max_position_embeddings:]
+            hidden = self._hidden(context)[:, -1]
+            r = self._sample(self.channel_heads[0](hidden), temperature, top_k, do_sample)
+            gh = hidden + self.condition_r(r)
+            g = self._sample(self.channel_heads[1](gh), temperature, top_k, do_sample)
+            bh = gh + self.condition_g(g)
+            b = self._sample(self.channel_heads[2](bh), temperature, top_k, do_sample)
+            output = torch.cat((output, torch.stack((r, g, b), dim=-1).unsqueeze(1)), dim=1)
+        if was_training:
+            self.train()
+        return output
+
     @torch.no_grad()
-    def generate_text(self,prompt,max_new_pixels=64,temperature=0.8,top_k=40):
-        from .encoding import encode_text,decode_pixels
-        prefix=encode_text(prompt).float().unsqueeze(0).to(next(self.parameters()).device)
-        return decode_pixels(self.generate_pixels(prefix,max_new_pixels,temperature,top_k)[0],errors="replace")
+    def generate_text(self, prompt, max_new_pixels=64, temperature=0.8,
+                      top_k=40, do_sample=True, trim_padding=False):
+        from .encoding import encode_text, decode_pixels
+        device = next(self.parameters()).device
+        prefix = encode_text(prompt).float().unsqueeze(0).to(device)
+        generated = self.generate_pixels(
+            prefix, max_new_pixels=max_new_pixels, temperature=temperature,
+            top_k=top_k, do_sample=do_sample,
+        )[0]
+        return decode_pixels(generated, trim_padding=trim_padding, errors="replace")
