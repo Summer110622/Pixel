@@ -31,11 +31,13 @@ class TextDataset(Dataset):
         self.pad_final = bool(pad_final)
         total_pixels = len(raw) // 3
         if self.pad_final:
-            self.count = max(0, (max(total_pixels - 1, 0) + self.stride - 1) // self.stride)
+            # Include one final partially-filled window, but never windows
+            # containing only padding.
+            self.count = max(1, (max(total_pixels - block_size, 0) + stride - 1) // stride + 1)
         else:
-            self.count = max(0, (total_pixels - self.block_size) // self.stride + 1)
+            self.count = max(0, (total_pixels - block_size) // stride + 1)
         if self.count == 0:
-            raise ValueError("Corpus is too short for one training window")
+            raise ValueError("Corpus is shorter than block_size and pad_final=False")
 
     def __len__(self):
         return self.count
