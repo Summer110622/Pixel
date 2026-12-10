@@ -7,8 +7,8 @@ from .modeling_pixel import PixelForCausalLM
 
 class PixelTrainer(Trainer):
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("data_collator", PixelDataCollator())
-        kwargs.setdefault("remove_unused_columns", False)
+        if len(args) < 3:
+            kwargs.setdefault("data_collator", PixelDataCollator())
         super().__init__(*args, **kwargs)
 
 

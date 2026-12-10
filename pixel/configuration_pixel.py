@@ -17,6 +17,7 @@ class PixelConfig(PretrainedConfig):
         initializer_range=0.02,
         layer_norm_eps=1e-5,
         use_cache=False,
+        attention_bias=False,
         **kwargs,
     ):
         if channels != 3:
@@ -40,4 +41,6 @@ class PixelConfig(PretrainedConfig):
         self.initializer_range = initializer_range
         self.layer_norm_eps = layer_norm_eps
         self.use_cache = use_cache
+        # Pre-SDPA MultiheadAttention checkpoints have trained QKV/output biases.
+        self.attention_bias = attention_bias
         super().__init__(**kwargs)

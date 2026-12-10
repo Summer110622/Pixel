@@ -9,7 +9,6 @@ import subprocess
 from pathlib import Path
 
 import torch
-import torch.nn.functional as F
 import transformers
 import pixel
 from pixel import PixelConfig, PixelForCausalLM, encode_text
@@ -26,27 +25,48 @@ def corpus():
     return rows[64:], rows[:64]
 
 
+# The model runs in float32. Accumulate the independent reference NLL in float64.
+ALIGNMENT_ATOL_BPB = 1e-5
+
+
+def generator_nll(model, context, target):
+    """Score observed bytes with the R→G→B conditionals used by generate_pixels."""
+    h = model._hidden(context)
+    hg = h + model.condition_r(target[..., 0])
+    hb = hg + model.condition_g(target[..., 1])
+    nll = torch.zeros((), dtype=torch.float64, device=h.device)
+    for channel, state in enumerate((h, hg, hb)):
+        logits = model.channel_heads[channel](state)
+        logp = logits.double().log_softmax(dim=-1)
+        nll -= logp.gather(-1, target[..., channel, None]).sum()
+    return nll.item()
+
+
 @torch.inference_mode()
 def evaluate(model, heldout):
     model.eval()
     reported_nll = joint_nll = correct = n_bytes = 0
+    max_batch_gap = 0.0
     for batch in heldout.split(16):
         x, y = batch.float(), batch[:, 1:].long()
-        n_bytes += y.numel()
-        reported_nll += model(pixel_values=x, labels=x).loss.item() * y.numel()
-        # The same channel conditionals as generate_pixels(), scored at observed target bytes.
-        h = model._hidden(x[:, :-1])
-        g_hidden = h + model.condition_r(y[..., 0])
-        b_hidden = g_hidden + model.condition_g(y[..., 1])
-        for c, hidden in enumerate((h, g_hidden, b_hidden)):
-            scores = model.channel_heads[c](hidden)
-            joint_nll += F.cross_entropy(scores.reshape(-1, 256), y[..., c].reshape(-1),
-                                         reduction="sum").item()
+        n = y.numel()
+        returned = model(pixel_values=x, labels=batch.long()).loss.item() * n
+        reference = generator_nll(model, x[:, :-1], y)
+        gap = abs(returned - reference) / (n * math.log(2))
+        if not math.isfinite(gap) or gap > ALIGNMENT_ATOL_BPB:
+            raise RuntimeError(
+                f"Loss/chain-rule mismatch: {gap:.9g} bits/byte exceeds {ALIGNMENT_ATOL_BPB:g}"
+            )
+        max_batch_gap = max(max_batch_gap, gap)
+        n_bytes += n
+        reported_nll += returned
+        joint_nll += reference
         generated = model.generate_pixels(x[:, :-2], max_new_pixels=2, do_sample=False, top_k=0)
         correct += (generated[:, -2:] == x[:, -2:]).flatten(1).all(1).sum().item()
     denom = n_bytes * math.log(2)
     return {"reported_loss_bpb": reported_nll/denom, "generation_distribution_bpb": joint_nll/denom,
-            "greedy_exact_suffix_matches": int(correct), "examples": len(heldout), "bytes_scored": n_bytes}
+            "max_batch_alignment_error_bpb": max_batch_gap, "greedy_exact_suffix_matches": int(correct),
+            "examples": len(heldout), "bytes_scored": n_bytes}
 
 
 def main():
@@ -78,6 +98,7 @@ def main():
               "training":{"steps":args.steps,"batch_size":args.batch,"learning_rate":lr,"optimizer":"AdamW",
                           "weight_decay":.01,"split_seed":7,"train_rows":len(train),"heldout_rows":len(heldout),
                           "eval_every":args.eval_every, "suffix_bytes":6,"prefix_bytes":42,"scored_bytes_per_row":45,"threads":args.threads},
+              "audit":{"alignment_atol_bpb":ALIGNMENT_ATOL_BPB, "validation_batch_size":16},
               "runs":[]}
     for seed in args.seeds:
         torch.manual_seed(seed)

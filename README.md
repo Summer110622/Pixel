@@ -6,10 +6,10 @@ Pixel packs UTF-8 bytes into RGB triplets and models the resulting `[batch, sequ
 
 ## What's in this revision
 
-- Fused PyTorch scaled-dot-product attention (SDPA) replaces the high-overhead `nn.MultiheadAttention` path.
-- The generator samples red, green, and blue in order within each pixel. The current training loss conditions green and blue on the previous pixel’s channels. The [benchmark](#conditional-rgb-benchmark) measures both objectives separately.
+- Each Transformer block uses causal PyTorch scaled-dot-product attention (SDPA).
+- At position $t$, the model predicts pixel $t+1$. Green conditions on the target red, and blue on the target red and green. Training, likelihood evaluation and sequential generation use this ordering.
 - Generation exposes greedy or sampled decoding, temperature, and top-k controls and restores the model's prior train/eval mode.
-- Dataset windows include the final partial window without repeating the corpus, validate lengths, and support a configurable stride.
+- The final partial RGB triplet can supply one or two real target bytes. The dataset uses `-100` labels for padded bytes. With the default stride of `block_size - 1`, adjacent windows share a context pixel and every byte after the first three is scored once.
 - Tests cover UTF-8 round trips, causal prefix invariance, generation, checkpoint round trips, and data collation.
 
 ## Install
@@ -26,9 +26,9 @@ python examples/train.py --text data.txt --output_dir ./pixel-checkpoint \
   --block_size 256 --batch_size 8 --hidden_size 384 --layers 6 --heads 6
 ```
 
-At this revision, the example stops during `PixelTrainer` initialization because it forwards `remove_unused_columns` directly to `Trainer`. The benchmark below uses an explicit AdamW loop and runs independently of this CLI.
+The CLI uses `PixelTrainer`, passes `--seed` to model initialization and data sampling, and supports `--gradient_checkpointing`. CI exercises an optimizer update and checkpoint reload. The benchmark uses an explicit AdamW loop to preserve the original experiment protocol.
 
-For a smaller GPU, reduce `--block_size`, `--hidden_size`, `--layers`, or `--batch_size`. The trainer selects BF16 when supported and FP16 otherwise.
+For a smaller GPU, reduce `--block_size`, `--hidden_size`, `--layers`, or `--batch_size`. On NVIDIA GPUs the trainer uses BF16 with native support and FP16 otherwise. CPU training uses FP32.
 
 ## Generate
 
@@ -37,13 +37,23 @@ python examples/generate.py --model ./pixel-checkpoint --prompt "Hello" \
   --max_new_pixels 64 --temperature 0.8 --top_k 40
 ```
 
-Use `--greedy` for deterministic argmax decoding and `--trim_padding` to remove trailing zero bytes from the decoded output.
+Use `--greedy` for deterministic argmax decoding. Text continuation preserves prompt bytes, including the known channels in an incomplete last triplet. For a one- or two-byte prompt, a zero RGB context supplies the first prediction. The optional `--trim_padding` strips trailing NULs from the generated continuation only.
+
+For exact codec round trips, keep the encoded byte length, including genuine trailing NUL characters.
+
+```python
+from pixel import encode_text, decode_pixels
+pixels, length = encode_text("A\0", return_length=True)
+assert decode_pixels(pixels, byte_length=length) == "A\0"
+```
 
 ## Hugging Face compatibility
 
-`PixelConfig` and `PixelForCausalLM` implement the Transformers configuration/model interfaces, including `save_pretrained()` and `from_pretrained()`. The model input is `pixel_values` with shape `[batch, sequence, 3]`; a tokenizer and `input_ids` are intentionally not required. Use `pixel.register_auto_classes()` to register Auto classes in the active Python process.
+`PixelConfig` and `PixelForCausalLM` implement the Transformers configuration/model interfaces, including `save_pretrained()` and `from_pretrained()`. The model takes `pixel_values` with shape `[batch, sequence, 3]` and requires no tokenizer or `input_ids`. Labels accept integer byte values and the ignore index `-100`. Use `pixel.register_auto_classes()` to register Auto classes in the active Python process. When loading the original MultiheadAttention checkpoints, `PixelForCausalLM.from_pretrained()` maps QKV/output weights and biases and both LayerNorms to the SDPA block. The new red/green conditioning tables start at zero to preserve the original channel probabilities. A missing legacy weight causes an error. Saving the converted model writes the current format.
 
 ## Conditional RGB benchmark
+
+The measurements immediately below describe the **pre-fix revision** linked with the results.
 
 A 150,528-parameter Pixel model trained from scratch on 448 synthetic English sentences. We held out 64 word combinations and ran 300 AdamW updates for each of three seeds (7, 17, 27). All measurements used float32 on CPU, with batch size 32 and a learning rate of 0.002.
 
