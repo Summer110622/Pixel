@@ -1,4 +1,5 @@
 """Train Pixel on disjoint combinations of colors, animals, and objects."""
+import argparse
 import itertools
 import json
 import math
@@ -6,15 +7,12 @@ import platform
 import random
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import torch
 import transformers
 from pixel import PixelConfig, PixelForCausalLM, encode_text
 
 
-OUTPUT = Path(__file__).resolve().parent
+OUTPUT = Path(__file__).resolve().parent / "runs" / "conditional_rgb"
 SEED = 7
 STEPS = 300
 BATCH = 32
@@ -43,11 +41,8 @@ def bits_per_byte(model, rows):
 @torch.no_grad()
 def suffix_matches(model, rows):
     # The last two pixels encode a space, the repeated four-letter item and a period.
-    context = rows[:, :-2]
-    for _ in range(2):
-        next_pixel = model(pixel_values=context).logits[:, -1].argmax(-1)
-        context = torch.cat([context, next_pixel[:, None]], dim=1)
-    return int((context[:, -2:] == rows[:, -2:]).flatten(1).all(1).sum())
+    generated = model.generate_pixels(rows[:, :-2], max_new_pixels=2, do_sample=False, top_k=0)
+    return int((generated[:, -2:] == rows[:, -2:]).flatten(1).all(1).sum())
 
 
 def position_baseline(train, heldout):
@@ -62,7 +57,11 @@ def position_baseline(train, heldout):
     return bits, correct
 
 
-def plot(results):
+def plot(results, output_dir):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     history = results["history"]
     steps = [point["step"] for point in history]
     fig, (loss_ax, recall_ax) = plt.subplots(1, 2, figsize=(10, 4),
@@ -87,11 +86,15 @@ def plot(results):
     recall_ax.set(title="Generate the last two pixels", ylabel="Exact suffix match (%)",
                   ylim=(-3, 103), yticks=range(0, 101, 25))
     recall_ax.legend(frameon=False)
-    fig.savefig(OUTPUT / "heldout_transformer.png", dpi=155)
+    fig.savefig(output_dir / "conditional_rgb_heldout.png", dpi=155)
     plt.close(fig)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT)
+    parser.add_argument("--no-plot", action="store_true")
+    args = parser.parse_args()
     torch.set_num_threads(2)
     torch.manual_seed(SEED)
     torch.use_deterministic_algorithms(True)
@@ -116,14 +119,17 @@ def main():
         model(pixel_values=batch, labels=batch).loss.backward()
         optimizer.step()
 
-    results = dict(seed=SEED, steps=STEPS, batch_size=BATCH, learning_rate=LR,
+    results = dict(rgb_factorization="conditional", seed=SEED, steps=STEPS, batch_size=BATCH, learning_rate=LR,
                    parameters=sum(p.numel() for p in model.parameters()),
                    train_rows=len(train), heldout_rows=len(heldout), device="cpu",
                    python=platform.python_version(), torch=torch.__version__,
                    transformers=transformers.__version__, baseline_bpb=baseline_bpb,
                    baseline_suffix_correct=baseline_correct, history=history)
-    (OUTPUT / "heldout_metrics.json").write_text(json.dumps(results, indent=2) + "\n")
-    plot(results)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "conditional_rgb_heldout.json").write_text(
+        json.dumps(results, indent=2, allow_nan=False) + "\n")
+    if not args.no_plot:
+        plot(results, args.output_dir)
     print(json.dumps(history[-1]))
 
 

@@ -7,7 +7,7 @@ A CPU smoke experiment was run with a 303,360-parameter, 2-layer causal Transfor
 - Runtime: 1.45 s on CPU
 - Data: repeated short synthetic English corpus; training windows sampled from the same corpus
 
-For a separate run with a held-out split and a learning curve, see the [Transformer experiment](../README.md#transformer-experiment).
+For a separate run with a held-out split and a learning curve, see the [Transformer experiment](https://github.com/Summer110622/Pixel/blob/a9c0a1a09308fb5c6a64fe43fceeafa5548e7c01/README.md#transformer-experiment).
 
 ## Interpretation and limitations
 
