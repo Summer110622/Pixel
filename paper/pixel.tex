@@ -9,7 +9,6 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt plus 1pt}
 \newtheorem{theorem}{Theorem}
-\graphicspath{{../experiments/}{experiments/}}
 \newcommand{\snapshot}{https://github.com/Summer110622/Pixel/blob/96b6df6e5bbfa7f8cdb91e972b05c483781e8b92}
 \begin{document}
 \begin{center}
@@ -93,11 +92,10 @@ BPE & 0.212 & 0.210 & 0.208 & 0.210 & 100.0\%\\
 \end{tabular}
 \end{table}
 
-\begin{figure}[h]
-\centering
-\includegraphics[width=\linewidth]{training_comparison.png}
-\caption{Evaluation every 25 optimizer steps. Lines show the three-seed mean. Shaded bands span the observed minimum and maximum. Left: teacher-forced log loss per original target byte. Right: exact free generation of the final six bytes. Both sequential models reach ceiling accuracy although their learning curves differ.}
-\end{figure}
+The \href{\snapshot/experiments/training_comparison.png}{archived learning curves}
+show held-out loss and exact suffix accuracy every 25 optimizer steps for this
+independent-head RGB experiment. The bands give the minimum and maximum across
+the three seeds.
 
 The two metrics capture different behaviors. Prediction loss credits probabilities throughout the sentence, including its fixed words and punctuation. Exact suffix accuracy concentrates on one decision with eight possible objects and requires six correct output bytes in sequence. A low average loss can coexist with errors on that decision. For RGB, the final exact counts are 15/64, 19/64, and 7/64 for seeds 7, 17, and 27 respectively. The three measurements reuse the same 64 examples.
 
@@ -115,7 +113,7 @@ Subword BPE provides a conventional learned segmentation baseline~\cite{sennrich
 \paragraph{Reproducibility.}
 The \href{\snapshot/experiments/compare_training.py}{training script},
 \href{\snapshot/experiments/training_comparison.json}{per-seed measurements},
-and \href{\snapshot/formal/Pixel.lean}{Lean proof} are linked at the experiment revision. The recorded environment used Python 3.12.16, PyTorch 2.15.0+cpu, and Transformers 5.27.0. From the repository root, run:
+and \href{\snapshot/formal/Pixel.lean}{Lean proof} are linked at the experiment revision. The recorded environment used Python 3.12.16, PyTorch 2.15.0+cpu, and Transformers 5.27.0. At the linked experiment revision, run:
 \begin{verbatim}
 pip install -e . matplotlib
 python -m experiments.compare_training

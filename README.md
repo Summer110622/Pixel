@@ -2,12 +2,12 @@
 
 **Tokenizer-free RGB pixel-color language-model research framework.**
 
-Pixel packs UTF-8 bytes into RGB triplets and models the resulting `[batch, sequence, 3]` tensor with a causal neural network. It does not use a learned BPE/WordPiece vocabulary. RGB packing is a reversible grouping of bytes; it does not itself compress information.
+Pixel packs UTF-8 bytes into RGB triplets and models the resulting `[batch, sequence, 3]` tensor with a causal neural network. It does not use a learned BPE/WordPiece vocabulary. Recovering the exact bytes after padding requires the original byte length. Packing alone does not compress the text.
 
 ## What's in this revision
 
 - Fused PyTorch scaled-dot-product attention (SDPA) replaces the high-overhead `nn.MultiheadAttention` path.
-- RGB output uses the chain-rule factorization `p(R,G,B|context)=p(R|context)p(G|context,R)p(B|context,R,G)`. Training teacher-forces the target channels and generation samples R, then G conditioned on R, then B conditioned on R and G.
+- The generator samples red, green, and blue in order within each pixel. The current training loss conditions green and blue on the previous pixel’s channels. The [benchmark](#conditional-rgb-benchmark) measures both objectives separately.
 - Generation exposes greedy or sampled decoding, temperature, and top-k controls and restores the model's prior train/eval mode.
 - Dataset windows include the final partial window without repeating the corpus, validate lengths, and support a configurable stride.
 - Tests cover UTF-8 round trips, causal prefix invariance, generation, checkpoint round trips, and data collation.
@@ -26,6 +26,8 @@ python examples/train.py --text data.txt --output_dir ./pixel-checkpoint \
   --block_size 256 --batch_size 8 --hidden_size 384 --layers 6 --heads 6
 ```
 
+At this revision, the example stops during `PixelTrainer` initialization because it forwards `remove_unused_columns` directly to `Trainer`. The benchmark below uses an explicit AdamW loop and runs independently of this CLI.
+
 For a smaller GPU, reduce `--block_size`, `--hidden_size`, `--layers`, or `--batch_size`. The trainer selects BF16 when supported and FP16 otherwise.
 
 ## Generate
@@ -41,21 +43,29 @@ Use `--greedy` for deterministic argmax decoding and `--trim_padding` to remove 
 
 `PixelConfig` and `PixelForCausalLM` implement the Transformers configuration/model interfaces, including `save_pretrained()` and `from_pretrained()`. The model input is `pixel_values` with shape `[batch, sequence, 3]`; a tokenizer and `input_ids` are intentionally not required. Use `pixel.register_auto_classes()` to register Auto classes in the active Python process.
 
-## Benchmark figures from the previous model
+## Conditional RGB benchmark
 
-These figures show the model with three parallel RGB output heads at [`a9c0a1a`](https://github.com/Summer110622/Pixel/tree/a9c0a1a09308fb5c6a64fe43fceeafa5548e7c01). The conditional RGB model in this PR has no new benchmark results.
+A 150,528-parameter Pixel model trained from scratch on 448 synthetic English sentences. We held out 64 word combinations and ran 300 AdamW updates for each of three seeds (7, 17, 27). All measurements used float32 on CPU, with batch size 32 and a learning rate of 0.002.
 
-### RGB, byte, and BPE comparison
+![Held-out bits per byte and greedy six-byte suffix accuracy of the conditional RGB model across 300 updates](experiments/conditional_rgb_benchmark.png)
 
-![Held-out bits per byte and exact six-byte completion for RGB, byte, and BPE models](experiments/training_comparison.png)
+| Held-out metric | Before training | After 300 updates |
+| --- | ---: | ---: |
+| Loss returned by `forward` (bits per byte, lower is better) | 8.038 | 0.657 |
+| Loss of the generator’s conditional distribution (bits per byte, lower is better) | 8.038 | 0.701 |
+| Greedy exact match for the final six bytes | 0% | 12.5% |
 
-All three models trained for 300 updates on 448 synthetic sentences. On 64 held-out sentences, the final mean bits per byte across seeds 7, 17, and 27 were 0.752 for RGB, 0.222 for byte, and 0.210 for BPE. Lower is better. [Per-seed measurements](https://github.com/Summer110622/Pixel/blob/a9c0a1a09308fb5c6a64fe43fceeafa5548e7c01/experiments/training_comparison.json)
+Each loss scores the same 45 target bytes per sentence. The first uses the loss returned by the model. The second scores each target triplet with the generator’s channel ordering, giving green the target red and blue the target red and green. The gap reflects the current training alignment. Greedy completion uses `generate_pixels` on a 42-byte prefix. At the final update, the three seeds reproduced 13, 0 and 11 of 64 suffixes respectively. The plot shows seed means and observed ranges. This experiment measures one sentence template and includes no Byte/BPE or speed comparison.
 
-### Single-seed RGB training
+[Measured revision](https://github.com/Summer110622/Pixel/tree/5b2a2f760b4d2beb44c072a263c97d1d88e36e78) · [CPU run](https://github.com/Summer110622/Pixel/actions/runs/48539050721) · [Per-seed measurements](experiments/conditional_rgb_benchmark.json)
 
-![Training and validation bits per byte and the number of exact six-byte completions](experiments/heldout_transformer.png)
+Run these commands from the repository root to reproduce the measurements and plot.
 
-In this separate run, the RGB model reached 0.772 held-out bits per byte and completed 10 of 64 suffixes exactly at step 300. [Per-step measurements](https://github.com/Summer110622/Pixel/blob/a9c0a1a09308fb5c6a64fe43fceeafa5548e7c01/experiments/heldout_metrics.json)
+```bash
+python -m pip install -e . matplotlib
+python -m experiments.benchmark_conditional_rgb --steps 300 --seeds 7 17 27 --threads 2 > results.json
+python -m experiments.plot_conditional_benchmark results.json conditional_rgb_benchmark.png
+```
 
 ## Evaluation and interpretation
 
@@ -65,7 +75,7 @@ An RGB pixel has $256^3=2^{24}$ possible states. A sequence of $N$ pixels has $2
 
 ## Research caveat
 
-RGB byte packing is exactly a reversible grouping of three UTF-8 bytes. It removes subword tokenization but does not reduce the underlying byte information. Conditional channel prediction is a different probabilistic factorization of the same byte stream; any quality or speed improvement must be measured empirically.
+RGB byte packing groups three UTF-8 bytes. Retain the original byte length to distinguish padding from a genuine trailing zero byte. It removes subword tokenization but does not reduce the underlying byte information. Conditional channel prediction is a different probabilistic factorization of the same byte stream; any quality or speed improvement must be measured empirically.
 
 ## License
 
