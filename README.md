@@ -53,28 +53,42 @@ assert decode_pixels(pixels, byte_length=length) == "A\0"
 
 ## Conditional RGB benchmark
 
-The measurements immediately below describe the **pre-fix revision** linked with the results.
+We trained a 150,528-parameter Pixel model on 448 synthetic English sentences and evaluated it on 64 unseen combinations of the same words. Seeds 7, 17 and 27 each ran for 300 AdamW updates with batch size 32 and learning rate 0.002. The CPU used float32 and two threads. Each sentence contributed the same 45 target bytes.
 
-A 150,528-parameter Pixel model trained from scratch on 448 synthetic English sentences. We held out 64 word combinations and ran 300 AdamW updates for each of three seeds (7, 17, 27). All measurements used float32 on CPU, with batch size 32 and a learning rate of 0.002.
+![Held-out bits per byte and greedy six-byte suffix accuracy for the corrected RGB model over 300 updates](experiments/conditional_rgb_benchmark.png)
 
-![Held-out bits per byte and greedy six-byte suffix accuracy of the conditional RGB model across 300 updates](experiments/conditional_rgb_benchmark.png)
+| Held-out metric, averaged across seeds | Before training | After 300 updates | Earlier PR revision at 300 updates |
+| --- | ---: | ---: | ---: |
+| Loss returned by `forward` (bits/byte) | 8.038 | 0.412 | 0.657 |
+| Loss from the generator’s conditional probabilities (bits/byte) | 8.038 | 0.412 | 0.701 |
+| Greedy six-byte suffix exact match | 0.0% | 41.1% | 12.5% |
 
-| Held-out metric | Before training | After 300 updates |
-| --- | ---: | ---: |
-| Loss returned by `forward` (bits per byte, lower is better) | 8.038 | 0.657 |
-| Loss of the generator’s conditional distribution (bits per byte, lower is better) | 8.038 | 0.701 |
-| Greedy exact match for the final six bytes | 0% | 12.5% |
+The scorer independently sums the red, green-given-red and blue-given-red-and-green log probabilities in float64. The largest discrepancy from `forward` over all validation batches, checkpoints and seeds was **7.2e-07 bits/byte** (tolerance $10^{-5}$). Greedy generation starts from the same 42-byte prompt. At step 300, the three seeds completed **3/64, 36/64 and 40/64** suffixes exactly. The lines show means and the shaded bands span the observed seeds.
 
-Each loss scores the same 45 target bytes per sentence. The first uses the loss returned by the model. The second scores each target triplet with the generator’s channel ordering, giving green the target red and blue the target red and green. The gap reflects the current training alignment. Greedy completion uses `generate_pixels` on a 42-byte prefix. At the final update, the three seeds reproduced 13, 0 and 11 of 64 suffixes respectively. The plot shows seed means and observed ranges. This experiment measures one sentence template and includes no Byte/BPE or speed comparison.
+[Measured revision](https://github.com/Summer110622/Pixel/tree/153e8b9d398474c85d2f1f1b3a7dd33166d0077a) · [CPU run](https://github.com/Summer110622/Pixel/actions/runs/48540745136) · [Per-seed measurements](experiments/conditional_rgb_benchmark.json) · [Earlier measurements](https://github.com/Summer110622/Pixel/blob/7b68fc4fe3e860d58f495223d8b2610cf177c254/experiments/conditional_rgb_benchmark.json)
 
-[Measured revision](https://github.com/Summer110622/Pixel/tree/5b2a2f760b4d2beb44c072a263c97d1d88e36e78) · [CPU run](https://github.com/Summer110622/Pixel/actions/runs/48539050721) · [Per-seed measurements](experiments/conditional_rgb_benchmark.json)
+### Matched-parameter RGB, byte and BPE comparison
 
-Run these commands from the repository root to reproduce the measurements and plot.
+All three models trained on the same sentences and the same minibatches per seed. The scripts measure trainable parameters and choose the baseline feed-forward widths to match RGB. The largest model was 0.086% larger than the smallest. Each method scores bytes 4–48 and generates a six-byte ending from the same 42-byte prefix. For BPE, loss scores the canonical tokenization and greedy output is decoded to bytes for comparison.
+
+![Three-seed held-out loss and greedy six-byte suffix accuracy for RGB, byte and BPE models](experiments/conditional_rgb_comparison.png)
+
+| Prediction unit | Trainable parameters | Final bits/byte ↓ | Exact six-byte suffix ↑ |
+| --- | ---: | ---: | ---: |
+| RGB | 150,528 | 0.412 | 41.1% |
+| Byte | 150,644 | 0.220 | 100.0% |
+| BPE | 150,515 | 0.211 | 100.0% |
+
+[Paired measurements](experiments/conditional_rgb_comparison.json) · [Comparison code](experiments/compare_training.py). Results describe this single English template. The runs match update counts and parameter budgets. They do not measure relative speed, equal wall-clock compute, GPU performance or general language ability.
+
+Run these commands from the repository root to reproduce both experiments.
 
 ```bash
-python -m pip install -e . matplotlib
-python -m experiments.benchmark_conditional_rgb --steps 300 --seeds 7 17 27 --threads 2 > results.json
-python -m experiments.plot_conditional_benchmark results.json conditional_rgb_benchmark.png
+python -m pip install -e '.[bench]'
+mkdir -p results
+python -m experiments.benchmark_conditional_rgb --steps 300 --seeds 7 17 27 --threads 2 > results/conditional_rgb_benchmark.json
+python -m experiments.plot_conditional_benchmark results/conditional_rgb_benchmark.json results/conditional_rgb_benchmark.png
+python -m experiments.compare_training --steps 300 --seeds 7 17 27 --output-dir results
 ```
 
 ## Evaluation and interpretation
