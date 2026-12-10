@@ -102,7 +102,7 @@ def _load_legacy(native_loader, source, model_args, kwargs):
     # The two tables remain learnable in the converted model.
     exemplar = state["input_projection.weight"]
     for channel in ("r", "g"):
-        state[f"condition_{channel}.weight"] = exemplar.new_zeros(256, cfg.hidden_size)
+        state[f"condition_{channel}.weight"] = exemplar.new_zeros((256, cfg.hidden_size))
     del legacy
     # The converted weights are already in memory. A Hub/path argument alongside a
     # state_dict is disallowed by current Transformers. Keep placement/dtype settings.
