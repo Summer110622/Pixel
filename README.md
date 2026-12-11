@@ -47,6 +47,22 @@ pixels, length = encode_text("A\0", return_length=True)
 assert decode_pixels(pixels, byte_length=length) == "A\0"
 ```
 
+
+## JEPA latent pretraining
+
+Pixel-JEPA adds a separate self-supervised pretraining path. A context encoder receives RGB triplets with a random subset replaced by a learned mask token. An EMA target encoder processes the unmasked sequence. A predictor is trained with cosine-distance loss to predict the target encoder latent vectors only at masked positions. The target branch is stop-gradient and updated after each optimizer step with exponential moving average (EMA). No RGB pixels are reconstructed, and this objective is not causal next-pixel language modeling.
+
+```bash
+pip install -e ".[train]"
+python examples/train_jepa.py --text data.txt --output_dir ./pixel-jepa-checkpoint \
+  --block_size 256 --hidden_size 256 --layers 4 --heads 4 \
+  --batch_size 16 --epochs 1 --mask_ratio 0.5 --ema_decay 0.996
+```
+
+Python API: `PixelJEPAConfig` and `PixelJEPAForPreTraining`. Call `loss = model(pixel_values=batch).loss`, run the optimizer step, then call `model.update_target_encoder()`. Checkpoints use the Hugging Face `save_pretrained()` / `from_pretrained()` interface. JEPA checkpoints are representation-pretraining artifacts; they do not generate text directly. A causal Pixel model would need a separately defined transfer/fine-tuning procedure.
+
+The existing throughput table below reports the repository causal-model experiments only. It is not a JEPA benchmark; JEPA speed, memory, and downstream quality must be measured independently.
+
 ## Hugging Face compatibility
 
 `PixelConfig` and `PixelForCausalLM` implement the Transformers configuration/model interfaces, including `save_pretrained()` and `from_pretrained()`. The model takes `pixel_values` with shape `[batch, sequence, 3]` and requires no tokenizer or `input_ids`. Labels accept integer byte values and the ignore index `-100`. Use `pixel.register_auto_classes()` to register Auto classes in the active Python process. When loading the original MultiheadAttention checkpoints, `PixelForCausalLM.from_pretrained()` maps QKV/output weights and biases and both LayerNorms to the SDPA block. The new red/green conditioning tables start at zero to preserve the original channel probabilities. A missing legacy weight causes an error. Saving the converted model writes the current format.
