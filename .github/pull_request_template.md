@@ -38,6 +38,20 @@
 - [ ] Checkpoints/config: save and reload; verify supported legacy checkpoints if the loading path changes.
 - [ ] RGB vs byte/BPE comparisons: score the same underlying held-out bytes, exclude padding, and state context/training-budget differences. Separate teacher-forced scoring from free-running generation; do not claim equal-compute performance from equal steps alone.
 
+## Maintenance ownership / 保守の同意・引き継ぎ
+
+<!-- Required for runtime code, persistent formats, or new dependencies. For docs-only changes, state N/A and why. Choose one option. Do not name someone who has not agreed. -->
+
+- [ ] I agree to maintain the code changed by this PR within the scope and period below.
+- [ ] I cannot commit to ongoing maintenance. The proposed maintainer must confirm ownership in this PR before it is ready to merge.
+
+- Owner (GitHub handle) and confirmation (this checkbox if you own it, or link to their confirmation):
+- Scope (e.g., regression triage, bug fixes, compatibility updates):
+- Support period or review date, and any exclusions:
+- Handoff (tests, reproduction steps, and rollback/migration notes if relevant):
+
+<!-- No indefinite support or guaranteed response time is implied. If no one has agreed to own an applicable change, keep the PR as Draft or do not merge it. -->
+
 ## Rollout / マージ前の確認
 
 - Remaining blockers, risks, or rollback plan (or N/A):
