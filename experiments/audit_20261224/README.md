@@ -1,5 +1,7 @@
 # Adversarial audit follow-up (2026-12-24 UTC)
 
+See also the [second adversarial audit follow-up](followup/README.md) for Q1–Q3 fixes, 163-test validation, and the repeated three-seed parity check.
+
 Base: [59085c7](https://github.com/Summer110622/Pixel/tree/59085c75df02cf583550142dbb11ebccbaa6e183). The original audit identified six issues. This follow-up preserves model architecture, weights, training objective, seeds, held-out data and optimizer. It changes input handling, evaluation reporting, documentation and tests. No new model-quality claim is made.
 
 ## P1: reproducibility, not a performance improvement

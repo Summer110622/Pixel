@@ -12,7 +12,8 @@ def score_bytes(model, batches):
     windows count as repeated observations. This helper does not alter Trainer's
     optimization objective or its conventional eval_loss. It is intended for
     single-device evaluation with a fully resident model, not sharded/distributed
-    models, and restores all original module modes.
+    models, and restores all original module modes. It uses the model's native
+    forward precision; it does not enable Trainer mixed-precision autocast.
     """
     device = next(model.parameters()).device
     modes = [(module, module.training) for module in model.modules()]

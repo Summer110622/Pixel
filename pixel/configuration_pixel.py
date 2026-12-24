@@ -1,5 +1,7 @@
 import math
-import operator
+from numbers import Integral, Real
+
+import torch
 
 from transformers import PretrainedConfig
 
@@ -24,12 +26,22 @@ class PixelConfig(PretrainedConfig):
         **kwargs,
     ):
         def integer(value, name):
-            if isinstance(value, bool):
-                raise ValueError(f"{name} must be an integer, not bool")
+            # Only real integral scalar objects (including NumPy integer scalars).
+            # Tensor scalars and bool-like objects are not configuration dimensions.
+            if isinstance(value, bool) or not isinstance(value, Integral):
+                raise ValueError(f"{name} must be an integer, not bool or a tensor")
+            return int(value)
+
+        def finite_real(value, name, lower):
+            if isinstance(value, bool) or not isinstance(value, Real):
+                raise ValueError(f"{name} must be a real number")
             try:
-                return operator.index(value)
-            except TypeError as exc:
-                raise ValueError(f"{name} must be an integer") from exc
+                value = float(value)
+            except (OverflowError, ValueError) as exc:
+                raise ValueError(f"{name} must be a finite real number") from exc
+            if not math.isfinite(value) or not lower <= value <= torch.finfo(torch.float32).max:
+                raise ValueError(f"{name} must be finite and in [{lower}, float32 max]")
+            return value
 
         hidden_size = integer(hidden_size, "hidden_size")
         num_hidden_layers = integer(num_hidden_layers, "num_hidden_layers")
@@ -37,8 +49,9 @@ class PixelConfig(PretrainedConfig):
         intermediate_size = integer(intermediate_size, "intermediate_size")
         max_position_embeddings = integer(max_position_embeddings, "max_position_embeddings")
         channels = integer(channels, "channels")
-        if not math.isfinite(layer_norm_eps) or layer_norm_eps <= 0 or isinstance(layer_norm_eps, bool):
-            raise ValueError("layer_norm_eps must be positive and finite")
+        layer_norm_eps = finite_real(layer_norm_eps, "layer_norm_eps", torch.finfo(torch.float32).tiny)
+        # A zero initializer std is a valid deliberate constant initialization.
+        initializer_range = finite_real(initializer_range, "initializer_range", 0.0)
         if channels != 3:
             raise ValueError("Pixel uses exactly three RGB channels")
         if hidden_size <= 0 or num_hidden_layers <= 0 or num_attention_heads <= 0:

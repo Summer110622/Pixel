@@ -1,4 +1,6 @@
+import io
 import os
+import warnings
 from operator import index as as_index
 from pathlib import Path
 
@@ -27,10 +29,18 @@ def _utf8_bytes(source):
 class TextDataset(Dataset):
     """RGB windows. The default one-pixel overlap scores each target byte once.
 
-    A str is literal text; use a Path or from_file() for file input.
+    Use from_text() for literal strings and Path/from_file() for files.
+    Implicit str inputs remain literal but emit a migration warning.
     Shorter strides intentionally score some targets more than once. With
     pad_final=False, only complete windows of block_size * 3 bytes are used.
     """
+
+    @classmethod
+    def from_text(cls, text, **kwargs):
+        """Explicit literal UTF-8 text, without probing the filesystem."""
+        if not isinstance(text, str):
+            raise TypeError("text must be str")
+        return cls(io.StringIO(text), **kwargs)
 
     @classmethod
     def from_file(cls, path, **kwargs):
@@ -46,6 +56,14 @@ class TextDataset(Dataset):
             raise ValueError("stride must be in [1, block_size - 1] to preserve boundary targets")
         self.pad_final = bool(pad_final)
 
+        if isinstance(source, str):
+            # Do not inspect whether untrusted text names a real file. Warn on
+            # every implicit string during migration, including extensionless paths.
+            warnings.warn(
+                "TextDataset(str) treats the string as literal text; use "
+                "TextDataset.from_text(text) or TextDataset.from_file(path) / Path(path) explicitly.",
+                FutureWarning, stacklevel=2,
+            )
         raw = _utf8_bytes(source)
         if len(raw) < 4:
             raise ValueError("Need at least four UTF-8 bytes (one context pixel and a target byte)")

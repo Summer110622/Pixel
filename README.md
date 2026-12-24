@@ -26,7 +26,7 @@ python examples/train.py --text data.txt --output_dir ./pixel-checkpoint \
   --block_size 256 --batch_size 8 --hidden_size 384 --layers 6 --heads 6
 ```
 
-**Migration:** `TextDataset("data.txt")` now treats the string literally as text, even if a matching file exists. For file input use `TextDataset(Path("data.txt"))` or `TextDataset.from_file("data.txt")`. The training CLI already passes an explicit `Path` and is unchanged.
+**Migration:** `TextDataset("data.txt")` treats strings literally as text, not file paths, and now issues a visible migration warning for every implicit string. It never probes whether a string names an existing file. Use `TextDataset.from_text(text)` for literal text (no warning), and `TextDataset(Path("data.txt"))` or `TextDataset.from_file("data.txt")` for file input. The training CLI already passes an explicit `Path` and is unchanged.
 
 The CLI uses `PixelTrainer`, passes `--seed` to model initialization and data sampling, and supports `--gradient_checkpointing`. CI exercises an optimizer update and checkpoint reload. The benchmark uses an explicit AdamW loop to preserve the original experiment protocol.
 
@@ -97,7 +97,7 @@ python -m experiments.compare_training --steps 300 --seeds 7 17 27 --output-dir 
 
 ## Evaluation and interpretation
 
-For variable-length evaluation, use `PixelTrainer.evaluate_bytes()` or `pixel.score_bytes(model, labeled_dataloader)` on one device. Both sum negative log-likelihood across observed shifted bytes and divide by the actual byte count; do not convert standard Trainer `eval_loss` directly to BPB when batches differ in scored-byte count. The ordinary Trainer loss and gradient accumulation behavior are unchanged. Repeated target bytes from nondefault overlapping windows count as repeated observations. Distributed and sharded evaluation are not supported by this helper.
+For variable-length evaluation, use `PixelTrainer.evaluate_bytes()` or `pixel.score_bytes(model, labeled_dataloader)` on one device. Both sum negative log-likelihood across observed shifted bytes and divide by the actual byte count; do not convert standard Trainer `eval_loss` directly to BPB when batches differ in scored-byte count. The ordinary Trainer loss and gradient accumulation behavior are unchanged. Repeated target bytes from nondefault overlapping windows count as repeated observations. Distributed and sharded evaluation are not supported by this helper. It uses native model forward precision, not Trainer autocast.
 
 The repository includes controlled synthetic held-out experiments in `experiments/`. These are correctness and methodology demonstrations, not evidence of broad language understanding or superiority to byte/BPE baselines. For claims about efficiency, compare models at matched parameter counts **and** matched wall-clock update time, report multiple paired seeds, and include actual validation BPB and hardware/software metadata.
 

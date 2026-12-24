@@ -78,7 +78,7 @@ def _is_local_legacy(source, kwargs):
                 for key, value in weight_map.items()
             ):
                 raise ValueError("weight_map must be a nonempty string-to-string object")
-        except (ValueError, TypeError, KeyError, UnicodeError) as exc:
+        except (ValueError, TypeError, KeyError, UnicodeError, RecursionError) as exc:
             raise ValueError(f"Invalid Pixel checkpoint index: {index.name}") from exc
         return _contains_legacy(weight_map)
     return False

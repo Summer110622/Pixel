@@ -1,5 +1,5 @@
 import math
-import operator
+from numbers import Integral
 from contextlib import contextmanager
 
 import torch
@@ -187,9 +187,10 @@ class PixelForCausalLM(PixelPreTrainedModel):
 
     @staticmethod
     def _generation_options(max_new_pixels, temperature, top_k):
-        if isinstance(max_new_pixels, bool) or isinstance(top_k, bool):
-            raise ValueError("max_new_pixels and top_k must be integers, not bool")
-        max_new_pixels, top_k = operator.index(max_new_pixels), operator.index(top_k)
+        if any(isinstance(value, bool) or not isinstance(value, Integral)
+               for value in (max_new_pixels, top_k)):
+            raise ValueError("max_new_pixels and top_k must be integers, not bool or tensors")
+        max_new_pixels, top_k = int(max_new_pixels), int(top_k)
         if max_new_pixels < 0 or top_k < 0:
             raise ValueError("max_new_pixels and top_k must be >= 0")
         temperature = float(temperature)
