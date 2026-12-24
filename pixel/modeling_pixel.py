@@ -187,12 +187,14 @@ class PixelForCausalLM(PixelPreTrainedModel):
 
     @staticmethod
     def _generation_options(max_new_pixels, temperature, top_k):
+        if isinstance(max_new_pixels, bool) or isinstance(top_k, bool):
+            raise ValueError("max_new_pixels and top_k must be integers, not bool")
         max_new_pixels, top_k = operator.index(max_new_pixels), operator.index(top_k)
         if max_new_pixels < 0 or top_k < 0:
             raise ValueError("max_new_pixels and top_k must be >= 0")
         temperature = float(temperature)
-        if not math.isfinite(temperature) or temperature <= 0:
-            raise ValueError("temperature must be positive and finite")
+        if not math.isfinite(temperature) or temperature < torch.finfo(torch.float32).tiny:
+            raise ValueError("temperature must be finite and at least float32 tiny")
         return max_new_pixels, temperature, min(top_k, 256)
 
     @staticmethod

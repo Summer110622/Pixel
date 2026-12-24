@@ -1,3 +1,6 @@
+import math
+import operator
+
 from transformers import PretrainedConfig
 
 
@@ -20,6 +23,22 @@ class PixelConfig(PretrainedConfig):
         attention_bias=False,
         **kwargs,
     ):
+        def integer(value, name):
+            if isinstance(value, bool):
+                raise ValueError(f"{name} must be an integer, not bool")
+            try:
+                return operator.index(value)
+            except TypeError as exc:
+                raise ValueError(f"{name} must be an integer") from exc
+
+        hidden_size = integer(hidden_size, "hidden_size")
+        num_hidden_layers = integer(num_hidden_layers, "num_hidden_layers")
+        num_attention_heads = integer(num_attention_heads, "num_attention_heads")
+        intermediate_size = integer(intermediate_size, "intermediate_size")
+        max_position_embeddings = integer(max_position_embeddings, "max_position_embeddings")
+        channels = integer(channels, "channels")
+        if not math.isfinite(layer_norm_eps) or layer_norm_eps <= 0 or isinstance(layer_norm_eps, bool):
+            raise ValueError("layer_norm_eps must be positive and finite")
         if channels != 3:
             raise ValueError("Pixel uses exactly three RGB channels")
         if hidden_size <= 0 or num_hidden_layers <= 0 or num_attention_heads <= 0:

@@ -26,6 +26,8 @@ python examples/train.py --text data.txt --output_dir ./pixel-checkpoint \
   --block_size 256 --batch_size 8 --hidden_size 384 --layers 6 --heads 6
 ```
 
+**Migration:** `TextDataset("data.txt")` now treats the string literally as text, even if a matching file exists. For file input use `TextDataset(Path("data.txt"))` or `TextDataset.from_file("data.txt")`. The training CLI already passes an explicit `Path` and is unchanged.
+
 The CLI uses `PixelTrainer`, passes `--seed` to model initialization and data sampling, and supports `--gradient_checkpointing`. CI exercises an optimizer update and checkpoint reload. The benchmark uses an explicit AdamW loop to preserve the original experiment protocol.
 
 For a smaller GPU, reduce `--block_size`, `--hidden_size`, `--layers`, or `--batch_size`. On NVIDIA GPUs the trainer uses BF16 with native support and FP16 otherwise. CPU training uses FP32.
@@ -63,6 +65,8 @@ We trained a 150,528-parameter Pixel model on 448 synthetic English sentences an
 | Loss from the generator’s conditional probabilities (bits/byte) | 8.038 | 0.412 | 0.701 |
 | Greedy six-byte suffix exact match | 0.0% | 41.1% | 12.5% |
 
+These published values describe the linked CPU run (Python 3.11.18, torch 2.15.0+cpu, Transformers 5.27.0). Determinism within one environment does not ensure cross-build reproducibility. See the [reproduction and regression audit](experiments/audit_20261224/README.md) for all fixed seeds, observed variation and version-specific comparisons. No optimizer or checkpoint was selected using the evaluation results.
+
 The scorer independently sums the red, green-given-red and blue-given-red-and-green log probabilities in float64. The largest discrepancy from `forward` over all validation batches, checkpoints and seeds was **7.2e-07 bits/byte** (tolerance $10^{-5}$). Greedy generation starts from the same 42-byte prompt. At step 300, the three seeds completed **3/64, 36/64 and 40/64** suffixes exactly. The lines show means and the shaded bands span the observed seeds.
 
 [Measured revision](https://github.com/Summer110622/Pixel/tree/153e8b9d398474c85d2f1f1b3a7dd33166d0077a) · [CPU run](https://github.com/Summer110622/Pixel/actions/runs/48540745136) · [Per-seed measurements](experiments/conditional_rgb_benchmark.json) · [Earlier measurements](https://github.com/Summer110622/Pixel/blob/7b68fc4fe3e860d58f495223d8b2610cf177c254/experiments/conditional_rgb_benchmark.json)
@@ -93,9 +97,15 @@ python -m experiments.compare_training --steps 300 --seeds 7 17 27 --output-dir 
 
 ## Evaluation and interpretation
 
+For variable-length evaluation, use `PixelTrainer.evaluate_bytes()` or `pixel.score_bytes(model, labeled_dataloader)` on one device. Both sum negative log-likelihood across observed shifted bytes and divide by the actual byte count; do not convert standard Trainer `eval_loss` directly to BPB when batches differ in scored-byte count. The ordinary Trainer loss and gradient accumulation behavior are unchanged. Repeated target bytes from nondefault overlapping windows count as repeated observations. Distributed and sharded evaluation are not supported by this helper.
+
 The repository includes controlled synthetic held-out experiments in `experiments/`. These are correctness and methodology demonstrations, not evidence of broad language understanding or superiority to byte/BPE baselines. For claims about efficiency, compare models at matched parameter counts **and** matched wall-clock update time, report multiple paired seeds, and include actual validation BPB and hardware/software metadata.
 
 An RGB pixel has $256^3=2^{24}$ possible states. A sequence of $N$ pixels has $2^{24N}$ possible states, i.e. a finite representational capacity of $24N$ bits. This is a cardinality result, not proof of semantic compression, improved learning, or performance scaling.
+
+## Paper version
+
+The [historical paper](paper/README.md) describes the earlier parallel-channel model and its approximately 118k-parameter experiment. Its PDF and source remain unchanged; the current conditional 150,528-parameter benchmark above is a separate revision.
 
 ## Research caveat
 

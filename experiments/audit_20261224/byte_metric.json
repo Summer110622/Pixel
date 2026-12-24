@@ -1,0 +1,70 @@
+{
+  "base": {
+    "counts": [
+      21,
+      21,
+      13
+    ],
+    "reference_byte_nll": 2.181779427288598,
+    "runs": [
+      {
+        "batch": 1,
+        "trainer_eval_loss": 2.666627883911133
+      },
+      {
+        "batch": 2,
+        "trainer_eval_loss": 2.666627883911133
+      },
+      {
+        "batch": 3,
+        "trainer_eval_loss": 2.181779384613037
+      },
+      {
+        "batch": 4,
+        "trainer_eval_loss": 2.181779384613037
+      }
+    ]
+  },
+  "patched": {
+    "counts": [
+      21,
+      21,
+      13
+    ],
+    "reference_byte_nll": 2.181779427288598,
+    "runs": [
+      {
+        "batch": 1,
+        "trainer_eval_loss": 2.666627883911133,
+        "scored_bytes": 55,
+        "total_nll": 119.99786818027496,
+        "byte_nll": 2.1817794214595447,
+        "bits_per_byte": 3.1476423516532774
+      },
+      {
+        "batch": 2,
+        "trainer_eval_loss": 2.666627883911133,
+        "scored_bytes": 55,
+        "total_nll": 119.99786818027496,
+        "byte_nll": 2.1817794214595447,
+        "bits_per_byte": 3.1476423516532774
+      },
+      {
+        "batch": 3,
+        "trainer_eval_loss": 2.181779384613037,
+        "scored_bytes": 55,
+        "total_nll": 119.99786615371704,
+        "byte_nll": 2.181779384613037,
+        "bits_per_byte": 3.147642298495003
+      },
+      {
+        "batch": 4,
+        "trainer_eval_loss": 2.181779384613037,
+        "scored_bytes": 55,
+        "total_nll": 119.99786615371704,
+        "byte_nll": 2.181779384613037,
+        "bits_per_byte": 3.147642298495003
+      }
+    ]
+  }
+}

@@ -1,4 +1,3 @@
-import errno
 import os
 from operator import index as as_index
 from pathlib import Path
@@ -8,18 +7,9 @@ from torch.utils.data import Dataset
 
 
 def _utf8_bytes(source):
-    """A PathLike always names a file. A string may also be literal text."""
+    """Strings are always literal text; only explicit PathLike values name files."""
     if isinstance(source, str):
-        path = Path(source)
-        try:
-            is_file = path.is_file()
-        except OSError as exc:
-            if exc.errno not in (errno.ENAMETOOLONG, errno.EINVAL, errno.ENOTDIR):
-                raise
-            is_file = False
-        if not is_file:
-            return bytearray(source, "utf-8")
-        source = path
+        return bytearray(source, "utf-8")
     if isinstance(source, os.PathLike):
         raw = bytearray()
         # Disable newline translation to preserve the original UTF-8 bytes.
@@ -37,9 +27,15 @@ def _utf8_bytes(source):
 class TextDataset(Dataset):
     """RGB windows. The default one-pixel overlap scores each target byte once.
 
+    A str is literal text; use a Path or from_file() for file input.
     Shorter strides intentionally score some targets more than once. With
     pad_final=False, only complete windows of block_size * 3 bytes are used.
     """
+
+    @classmethod
+    def from_file(cls, path, **kwargs):
+        """Read a UTF-8 file explicitly (never guess from a text string)."""
+        return cls(Path(path), **kwargs)
 
     def __init__(self, source, block_size=256, stride=None, pad_final=True):
         self.block_size = as_index(block_size)

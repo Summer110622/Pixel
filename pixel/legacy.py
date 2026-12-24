@@ -70,7 +70,17 @@ def _is_local_legacy(source, kwargs):
         with safe_open(single, framework="pt", device="cpu") as weights:
             return _contains_legacy(weights.keys())
     if index.is_file():
-        return _contains_legacy(json.loads(index.read_text(encoding="utf8"))["weight_map"])
+        try:
+            parsed = json.loads(index.read_text(encoding="utf8"))
+            weight_map = parsed["weight_map"]
+            if not isinstance(weight_map, dict) or not weight_map or any(
+                not isinstance(key, str) or not key or not isinstance(value, str) or not value
+                for key, value in weight_map.items()
+            ):
+                raise ValueError("weight_map must be a nonempty string-to-string object")
+        except (ValueError, TypeError, KeyError, UnicodeError) as exc:
+            raise ValueError(f"Invalid Pixel checkpoint index: {index.name}") from exc
+        return _contains_legacy(weight_map)
     return False
 
 

@@ -1,4 +1,6 @@
-# Transformer experiment
+# Historical Transformer smoke experiment
+
+This archived result predates the conditional RGB implementation; see the [current README](../README.md#conditional-rgb-benchmark) for the current synthetic held-out protocol.
 
 A CPU smoke experiment was run with a 303,360-parameter, 2-layer causal Transformer (hidden size 96, 4 heads), 48-pixel context, batch size 8, AdamW at 0.002, for 101 optimization steps.
 

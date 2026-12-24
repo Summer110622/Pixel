@@ -1,7 +1,9 @@
+from torch.utils.data import DataLoader
 from transformers import AutoConfig, AutoModelForCausalLM, Trainer, TrainingArguments
 
 from .configuration_pixel import PixelConfig
 from .data import PixelDataCollator
+from .evaluation import score_bytes
 from .modeling_pixel import PixelForCausalLM
 
 
@@ -10,6 +12,17 @@ class PixelTrainer(Trainer):
         if len(args) < 3:
             kwargs.setdefault("data_collator", PixelDataCollator())
         super().__init__(*args, **kwargs)
+
+    def evaluate_bytes(self, eval_dataset=None):
+        """Exact byte-weighted metric, independent of Trainer's eval_loss."""
+        if self.args.world_size != 1 or getattr(self.model, "hf_device_map", None):
+            raise ValueError("evaluate_bytes requires a single-device, unsharded model")
+        dataset = self.eval_dataset if eval_dataset is None else eval_dataset
+        if dataset is None:
+            raise ValueError("evaluate_bytes requires an eval_dataset")
+        loader = DataLoader(dataset, batch_size=self.args.per_device_eval_batch_size,
+                            collate_fn=self.data_collator, shuffle=False)
+        return score_bytes(self.model, loader)
 
 
 def register_auto_classes():
