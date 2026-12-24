@@ -53,6 +53,8 @@ assert decode_pixels(pixels, byte_length=length) == "A\0"
 
 `PixelConfig` and `PixelForCausalLM` implement the Transformers configuration/model interfaces, including `save_pretrained()` and `from_pretrained()`. The model takes `pixel_values` with shape `[batch, sequence, 3]` and requires no tokenizer or `input_ids`. Labels accept integer byte values and the ignore index `-100`. Use `pixel.register_auto_classes()` to register Auto classes in the active Python process. When loading the original MultiheadAttention checkpoints, `PixelForCausalLM.from_pretrained()` maps QKV/output weights and biases and both LayerNorms to the SDPA block. The new red/green conditioning tables start at zero to preserve the original channel probabilities. A missing legacy weight causes an error. Saving the converted model writes the current format.
 
+Configuration dimensions accept integral scalars (including NumPy integers); dropout probabilities, LayerNorm epsilon and initializer standard deviation are normalized to native floats before serialization. Dropout must be finite and in `[0, 1)`; booleans, tensor scalars and numeric strings are rejected. See the [configuration regression audit](experiments/audit_20261224/config_followup/README.md).
+
 ## Conditional RGB benchmark
 
 We trained a 150,528-parameter Pixel model on 448 synthetic English sentences and evaluated it on 64 unseen combinations of the same words. Seeds 7, 17 and 27 each ran for 300 AdamW updates with batch size 32 and learning rate 0.002. The CPU used float32 and two threads. Each sentence contributed the same 45 target bytes.

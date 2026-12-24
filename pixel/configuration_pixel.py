@@ -60,8 +60,12 @@ class PixelConfig(PretrainedConfig):
             raise ValueError("hidden_size must be divisible by num_attention_heads")
         if intermediate_size <= 0 or max_position_embeddings <= 0:
             raise ValueError("intermediate_size and max_position_embeddings must be positive")
-        if not 0.0 <= hidden_dropout < 1.0 or not 0.0 <= attention_dropout < 1.0:
-            raise ValueError("Dropout probabilities must be in [0, 1)")
+        hidden_dropout = finite_real(hidden_dropout, "hidden_dropout", 0.0)
+        attention_dropout = finite_real(attention_dropout, "attention_dropout", 0.0)
+        if hidden_dropout >= 1.0:
+            raise ValueError("hidden_dropout must be in [0, 1)")
+        if attention_dropout >= 1.0:
+            raise ValueError("attention_dropout must be in [0, 1)")
         self.hidden_size = hidden_size
         self.num_hidden_layers = num_hidden_layers
         self.num_attention_heads = num_attention_heads

@@ -1,0 +1,13 @@
+[
+  {
+    "mutation": "M8",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_invalid_config",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_invalid_config[kwargs12] - Faile...",
+      "1 failed, 12 passed in 4.57s"
+    ]
+  }
+]

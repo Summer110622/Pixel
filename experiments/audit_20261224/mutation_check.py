@@ -24,7 +24,7 @@ CASES = [
     ("M5", "pixel/modeling_pixel.py", "return indices.gather(-1, choice).squeeze(-1)", "return choice.squeeze(-1)", "test_sampling_temperature_and_top_k_original_ids"),
     ("M6", "pixel/modeling_pixel.py", "if max_new_pixels < 0 or top_k < 0:", "if False:", "test_bad_generation_options"),
     ("M7", "pixel/modeling_pixel.py", "if not math.isfinite(temperature) or temperature < torch.finfo(torch.float32).tiny:", "if False:", "test_bad_generation_options"),
-    ("M8", "pixel/configuration_pixel.py", "if not 0.0 <= hidden_dropout < 1.0 or not 0.0 <= attention_dropout < 1.0:", "if False:", "test_invalid_config"),
+    ("M8", "pixel/configuration_pixel.py", "if hidden_dropout >= 1.0:", "if False:", "test_invalid_config"),
     ("M9", "pixel/configuration_pixel.py", "if hidden_size % num_attention_heads:", "if False:", "test_invalid_config"),
     ("M10", "pixel/configuration_pixel.py", "if intermediate_size <= 0 or max_position_embeddings <= 0:", "if False:", "test_invalid_config"),
     ("M12", "pixel/trainer.py", '    PixelConfig.register_for_auto_class("AutoConfig")\n    PixelForCausalLM.register_for_auto_class("AutoModelForCausalLM")', "    pass", "test_registered_remote_code"),

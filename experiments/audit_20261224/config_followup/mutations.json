@@ -1,0 +1,65 @@
+[
+  {
+    "mutation": "N2",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_integral_config_round_trip",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_config_serialization.py::test_integral_config_round_trip - ..."
+    ]
+  },
+  {
+    "mutation": "N7",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_real_config_round_trip",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_config_serialization.py::test_real_config_round_trip - Type..."
+    ]
+  },
+  {
+    "mutation": "S2-hidden-normalization",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_dropout_valid_scalar_round_trip",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_config_serialization.py::test_dropout_valid_scalar_round_trip[0-hidden_dropout]"
+    ]
+  },
+  {
+    "mutation": "S2-attention-normalization",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_dropout_valid_scalar_round_trip",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_config_serialization.py::test_dropout_valid_scalar_round_trip[0-attention_dropout]",
+      "1 failed, 1 passed in 6.48s"
+    ]
+  },
+  {
+    "mutation": "M8-hidden-upper",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_dropout_rejects_invalid_scalars",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_config_serialization.py::test_dropout_rejects_invalid_scalars[1.0-hidden_dropout]",
+      "1 failed, 18 passed in 5.13s"
+    ]
+  },
+  {
+    "mutation": "S2-attention-upper",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_dropout_rejects_invalid_scalars",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_config_serialization.py::test_dropout_rejects_invalid_scalars[1.0-attention_dropout]",
+      "1 failed, 19 passed in 6.96s"
+    ]
+  }
+]
