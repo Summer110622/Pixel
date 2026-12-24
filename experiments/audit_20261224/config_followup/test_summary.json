@@ -1,0 +1,55 @@
+{
+  "previous_head": "83f8fe82df3a5684020305b0b3cc66b213c66efb",
+  "cpu": "Intel Xeon Platinum 8573C",
+  "python": "3.12.16",
+  "torch": "2.16.0+cpu",
+  "numpy": "2.5.5",
+  "pytest": "9.2.0",
+  "new_cases": 47,
+  "full_suites": [
+    {
+      "revision": "previous head plus new tests",
+      "transformers": "5.27.1",
+      "accelerate": "1.16.0",
+      "passed": 169,
+      "failed": 41,
+      "warnings": 12,
+      "pytest_summary": "41 failed, 169 passed, 12 warnings in 31.80s"
+    },
+    {
+      "revision": "patched",
+      "transformers": "5.27.1",
+      "accelerate": "1.16.0",
+      "passed": 210,
+      "failed": 0,
+      "warnings": 12,
+      "pytest_summary": "210 passed, 12 warnings in 22.71s"
+    },
+    {
+      "revision": "patched",
+      "transformers": "4.40.0",
+      "accelerate": "0.29.3",
+      "passed": 210,
+      "failed": 0,
+      "warnings": 8,
+      "pytest_summary": "210 passed, 8 warnings in 38.97s"
+    }
+  ],
+  "rgb": {
+    "previous_and_patched_all_runs_equal": true,
+    "seeds": [
+      7,
+      17,
+      27
+    ],
+    "final_exact_matches": 88,
+    "final_examples": 192,
+    "mean_generation_distribution_bpb": 0.3647437890732084,
+    "mean_reported_loss_bpb": 0.3647437923569174
+  },
+  "mutation_checks": {
+    "selected_detected": 6,
+    "selected_total": 6,
+    "original_M8_detector_rechecked": true
+  }
+}

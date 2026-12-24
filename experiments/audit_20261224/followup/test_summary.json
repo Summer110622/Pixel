@@ -1,0 +1,54 @@
+{
+  "previous_head": "4ee4ffacdedb44331cbe65cb64eadcf305e70200",
+  "runs": [
+    {
+      "source": "previous PR + expanded tests",
+      "passed": 139,
+      "failed": 24
+    },
+    {
+      "source": "follow-up, Transformers 5.27.1",
+      "passed": 163,
+      "failed": 0
+    },
+    {
+      "source": "follow-up, Transformers 4.40.0",
+      "passed": 163,
+      "failed": 0
+    }
+  ],
+  "new_cases": 41,
+  "paired_rgb_history_equal": true,
+  "paired_rgb_correct": 88,
+  "paired_rgb_examples": 192,
+  "paired_rgb_mean_bpb": 0.3647437923569174,
+  "previous_head_failure_nodes": [
+    "tests/test_audit_followup.py::test_implicit_string_warns_and_never_reads",
+    "tests/test_audit_followup.py::test_explicit_text_no_file_probe_or_warning",
+    "tests/test_audit_followup.py::test_config_rejects_nonintegral_dimensions[value3]",
+    "tests/test_audit_followup.py::test_config_rejects_nonintegral_dimensions[value4]",
+    "tests/test_audit_followup.py::test_config_eps_representable[5e-324]",
+    "tests/test_audit_followup.py::test_config_eps_representable[1e-5]",
+    "tests/test_audit_followup.py::test_config_eps_representable[1e+300]",
+    "tests/test_audit_followup.py::test_config_initializer_range[nan]",
+    "tests/test_audit_followup.py::test_config_initializer_range[inf]",
+    "tests/test_audit_followup.py::test_config_initializer_range[-1.0]",
+    "tests/test_audit_followup.py::test_config_initializer_range[True]",
+    "tests/test_audit_followup.py::test_config_initializer_range[0.02]",
+    "tests/test_audit_followup.py::test_config_initializer_range[1e+300]",
+    "tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[tensor_bool-top_k]",
+    "tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[tensor_bool-max_new_pixels]",
+    "tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[np_bool-top_k]",
+    "tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[np_bool-max_new_pixels]",
+    "tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[float-top_k]",
+    "tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[float-max_new_pixels]",
+    "tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[tensor_int-top_k]",
+    "tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[tensor_int-max_new_pixels]",
+    "tests/test_audit_followup.py::test_deep_index_fails_clearly[False]",
+    "tests/test_audit_followup.py::test_deep_index_fails_clearly[True]",
+    "tests/test_audit_followup.py::test_index_parser_recursion_error_normalized"
+  ],
+  "followup_mutations_detected": 12,
+  "prior_mutations_detected": 15,
+  "initial_followup_mutations_detected": 11
+}

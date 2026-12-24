@@ -1,0 +1,157 @@
+[
+  {
+    "mutation": "M1",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_generation_long_context_and_dropout",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_generation_long_context_and_dropout"
+    ]
+  },
+  {
+    "mutation": "M2",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_generation_long_context_and_dropout",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_generation_long_context_and_dropout"
+    ]
+  },
+  {
+    "mutation": "M3",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_sampling_temperature_and_top_k_original_ids",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_sampling_temperature_and_top_k_original_ids"
+    ]
+  },
+  {
+    "mutation": "M4",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_sampling_temperature_and_top_k_original_ids",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_sampling_temperature_and_top_k_original_ids"
+    ]
+  },
+  {
+    "mutation": "M5",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_sampling_temperature_and_top_k_original_ids",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_sampling_temperature_and_top_k_original_ids"
+    ]
+  },
+  {
+    "mutation": "M6",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_bad_generation_options",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_bad_generation_options[False-options0]"
+    ]
+  },
+  {
+    "mutation": "M7",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_bad_generation_options",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_bad_generation_options[False-options4]",
+      "1 failed, 4 passed in 4.40s"
+    ]
+  },
+  {
+    "mutation": "M8",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_invalid_config",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_invalid_config[kwargs12] - Faile...",
+      "1 failed, 12 passed in 5.13s"
+    ]
+  },
+  {
+    "mutation": "M9",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_invalid_config",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_invalid_config[kwargs8] - Failed...",
+      "1 failed, 8 passed in 4.31s"
+    ]
+  },
+  {
+    "mutation": "M10",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_invalid_config",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_invalid_config[kwargs9] - Failed...",
+      "1 failed, 9 passed in 4.73s"
+    ]
+  },
+  {
+    "mutation": "M12",
+    "file": "pixel/trainer.py",
+    "test": "test_registered_remote_code",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_registered_remote_code - KeyErro..."
+    ]
+  },
+  {
+    "mutation": "M15",
+    "file": "examples/generate.py",
+    "test": "test_generate_cli_greedy_flag",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_generate_cli_greedy_flag - asser..."
+    ]
+  },
+  {
+    "mutation": "M16",
+    "file": "examples/train.py",
+    "test": "test_train_cli_stride_flag",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_train_cli_stride_flag - assert [...",
+      "1 failed, 1 warning in 4.40s"
+    ]
+  },
+  {
+    "mutation": "M18",
+    "file": "pixel/data.py",
+    "test": "test_empty_collator",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_empty_collator - IndexError: lis..."
+    ]
+  },
+  {
+    "mutation": "M21",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_generation_long_context_and_dropout",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_regressions.py::test_generation_long_context_and_dropout"
+    ]
+  }
+]

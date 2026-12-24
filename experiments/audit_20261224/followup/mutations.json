@@ -1,0 +1,122 @@
+[
+  {
+    "mutation": "R3",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_config_rejects_nonintegral_dimensions",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_config_rejects_nonintegral_dimensions[16.0]"
+    ]
+  },
+  {
+    "mutation": "R10",
+    "file": "pixel/evaluation.py",
+    "test": "test_score_dropout_uses_eval_and_restores_mixed_modes",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_score_dropout_uses_eval_and_restores_mixed_modes"
+    ]
+  },
+  {
+    "mutation": "R12",
+    "file": "pixel/evaluation.py",
+    "test": "test_score_nonfinite_rejected_and_mode_restored",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_score_nonfinite_rejected_and_mode_restored[nan]"
+    ]
+  },
+  {
+    "mutation": "R13",
+    "file": "pixel/trainer.py",
+    "test": "test_evaluate_rejects_unsupported_placement",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_evaluate_rejects_unsupported_placement[2-None]"
+    ]
+  },
+  {
+    "mutation": "R14",
+    "file": "pixel/trainer.py",
+    "test": "test_eval_override_uses_other_dataset",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_eval_override_uses_other_dataset - ..."
+    ]
+  },
+  {
+    "mutation": "Q1-warning",
+    "file": "pixel/data.py",
+    "test": "test_implicit_string_warns_and_never_reads",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_implicit_string_warns_and_never_reads"
+    ]
+  },
+  {
+    "mutation": "Q1-explicit-text",
+    "file": "pixel/data.py",
+    "test": "test_explicit_text_no_file_probe_or_warning",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_explicit_text_no_file_probe_or_warning"
+    ]
+  },
+  {
+    "mutation": "Q3-generation",
+    "file": "pixel/modeling_pixel.py",
+    "test": "test_generation_rejects_nonintegral_counts",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_generation_rejects_nonintegral_counts[tensor_bool-top_k]"
+    ]
+  },
+  {
+    "mutation": "Q3-boolean-config",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_python_bool_dimensions",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_python_bool_dimensions - Failed: DI..."
+    ]
+  },
+  {
+    "mutation": "Q3-eps",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_config_eps_representable",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_config_eps_representable[5e-324] - ..."
+    ]
+  },
+  {
+    "mutation": "Q3-initializer",
+    "file": "pixel/configuration_pixel.py",
+    "test": "test_config_initializer_range",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_config_initializer_range[nan] - Fai..."
+    ]
+  },
+  {
+    "mutation": "Q3-index",
+    "file": "pixel/legacy.py",
+    "test": "test_index_parser_recursion_error_normalized",
+    "exit_code": 1,
+    "detected": true,
+    "summary": [
+      "FAILED tests/test_audit_followup.py::test_index_parser_recursion_error_normalized"
+    ]
+  }
+]
